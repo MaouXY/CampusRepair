@@ -1,0 +1,620 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "CampusRepair RAG 知识链路：语料入库 · 混合检索 · 评测闭环 · token 兜底",
+    "locale": "zh-CN",
+    "output": "doc/archify/dataflow-rag-pipeline-20261112-1830/rag-pipeline.html",
+    "animation": "trace",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1076,
+      694
+    ],
+    "repository": {
+      "url": "https://github.com/MaouXY/CampusRepair.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "7f6649519badb633dc513bd43f476f3a56eb2fb7"
+    }
+  },
+  "stages": [
+    {
+      "label": "语料与基准集"
+    },
+    {
+      "label": "清洗与切分"
+    },
+    {
+      "label": "向量化入库"
+    },
+    {
+      "label": "混合检索"
+    },
+    {
+      "label": "生成与治理"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "管理端 / 维修工",
+      "sublabel": "上传规范与工单",
+      "tag": "Admin 语料入口",
+      "stage": 0,
+      "row": 1,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/controller/AdminRagCorpusController.java",
+          "line": 27,
+          "end_line": 40,
+          "label": "/api/v1/admin/rag/corpus 预览与导入"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "oss",
+      "type": "cloud",
+      "label": "RustFS 对象存储",
+      "sublabel": "bucket campus-repair",
+      "tag": "S3 兼容",
+      "stage": 0,
+      "row": 2,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/file/service/FileService.java",
+          "line": 45,
+          "end_line": 79,
+          "label": "upload 落 RustFS 并写 file_metadata"
+        },
+        {
+          "path": "CampusRepairApi/src/main/resources/application.yaml",
+          "line": 155,
+          "end_line": 159,
+          "label": "rustfs endpoint 与 bucket"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "cases",
+      "type": "database",
+      "label": "评测基准集",
+      "sublabel": "rag_eval_case",
+      "tag": "7 可答 + 1 拒答",
+      "stage": 0,
+      "row": 4,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/sql/16_schema_rag_eval.sql",
+          "line": 5,
+          "end_line": 11,
+          "label": "answerable=0 表示不可回答，测拒答"
+        },
+        {
+          "path": "CampusRepairApi/sql/17_seed_rag_eval_dataset.sql",
+          "line": 4,
+          "end_line": 18,
+          "label": "内置 8 条：7 可答 + 1 不可答"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "chunkdb",
+      "type": "database",
+      "label": "分片元数据",
+      "sublabel": "rag_knowledge_chunk",
+      "tag": "chunk_index",
+      "stage": 1,
+      "row": 0,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/entity/RagKnowledgeChunk.java",
+          "line": 12,
+          "end_line": 23,
+          "label": "documentId / chunkIndex / vectorStoreStatus"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagKnowledgeService.java",
+          "line": 135,
+          "end_line": 157,
+          "label": "rebuildChunksWithSections 逐条落库"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "split",
+      "type": "backend",
+      "label": "清洗 + 章节切分",
+      "sublabel": "800 字 / 重叠 120",
+      "tag": "RagCorpusSplitter",
+      "stage": 1,
+      "row": 1,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagCorpusSplitter.java",
+          "line": 24,
+          "end_line": 26,
+          "label": "chunk 800 / overlap 120 / 章节上限 1500"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagCorpusSplitter.java",
+          "line": 37,
+          "end_line": 52,
+          "label": "split：clean → detectSections → chunkSection"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "emb",
+      "type": "external",
+      "label": "Ark Embedding",
+      "sublabel": "doubao-embedding-text-240715",
+      "tag": "2560 维",
+      "stage": 2,
+      "row": 1,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/ConfigurableRagEmbeddingService.java",
+          "line": 75,
+          "end_line": 96,
+          "label": "embedBatch 批 16、失败重试 4 次"
+        },
+        {
+          "path": "CampusRepairApi/src/main/resources/application.yaml",
+          "line": 111,
+          "end_line": 122,
+          "label": "provider ARK_OPENAI + 模型名"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "milvus",
+      "type": "database",
+      "label": "Milvus 向量库",
+      "sublabel": "campus_repair_knowledge",
+      "tag": "127.0.0.1:19530",
+      "stage": 2,
+      "row": 2,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/MilvusRagVectorService.java",
+          "line": 46,
+          "end_line": 82,
+          "label": "rebuildDocument：embedAll → store.addAll"
+        },
+        {
+          "path": "CampusRepairApi/src/main/resources/application.yaml",
+          "line": 94,
+          "end_line": 110,
+          "label": "uri / collection / dimension 2560"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "kw",
+      "type": "backend",
+      "label": "关键词召回",
+      "sublabel": "bigram 切词",
+      "tag": "top-k 10",
+      "stage": 3,
+      "row": 0,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagKnowledgeService.java",
+          "line": 516,
+          "end_line": 534,
+          "label": "keywordSearch + 命中下限过滤"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "vec",
+      "type": "backend",
+      "label": "向量召回",
+      "sublabel": "query 先 embed",
+      "tag": "minScore 0.25",
+      "stage": 3,
+      "row": 2,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/MilvusRagVectorService.java",
+          "line": 84,
+          "end_line": 108,
+          "label": "search：embed(query) + minScore"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagKnowledgeService.java",
+          "line": 426,
+          "end_line": 432,
+          "label": "runPipeline 两路召回并行"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "fuse",
+      "type": "backend",
+      "label": "RRF 融合与重排",
+      "sublabel": "k=60 → gte-rerank",
+      "tag": "0.7 重排 + 0.3 RRF",
+      "stage": 3,
+      "row": 1,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagFusionService.java",
+          "line": 29,
+          "end_line": 72,
+          "label": "KEYWORD/VECTOR + RRF k=60"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagRerankService.java",
+          "line": 34,
+          "end_line": 76,
+          "label": "Bocha rerank，失败则跳过重排"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagRankBlender.java",
+          "line": 29,
+          "end_line": 85,
+          "label": "alpha×rerank + (1-alpha)×rrf"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "evalrun",
+      "type": "backend",
+      "label": "评测跑批",
+      "sublabel": "RagEvaluationService",
+      "tag": "searchDetailed 调检索",
+      "stage": 3,
+      "row": 4,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rageval/service/RagEvaluationService.java",
+          "line": 99,
+          "end_line": 170,
+          "label": "逐条检索、判命中、汇总指标"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rageval/service/RagMetricCalculator.java",
+          "line": 35,
+          "end_line": 64,
+          "label": "recall / precision / mrr / ndcg"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "gate",
+      "type": "backend",
+      "label": "Token 预算闸门",
+      "sublabel": "日预算 20 万",
+      "tag": "降级 0.8",
+      "stage": 4,
+      "row": 0,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/AiTokenMonitor.java",
+          "line": 71,
+          "end_line": 110,
+          "label": "decide：按用量比例给降级级别"
+        },
+        {
+          "path": "CampusRepairApi/src/main/resources/application.yaml",
+          "line": 60,
+          "end_line": 72,
+          "label": "daily-budget / degrade-ratio"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "ai",
+      "type": "backend",
+      "label": "工单 AI 分析",
+      "sublabel": "TicketAiAnalysisService",
+      "tag": "RAG_TOP_K = 5",
+      "stage": 4,
+      "row": 1,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/TicketAiAnalysisService.java",
+          "line": 70,
+          "end_line": 79,
+          "label": "先检索上下文再算 prompt token"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/TicketAiAnalysisService.java",
+          "line": 86,
+          "end_line": 95,
+          "label": "RULE_ONLY 直接走规则兜底"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/TicketAiAnalysisService.java",
+          "line": 100,
+          "end_line": 107,
+          "label": "completeWithImages + recordUsage"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "Ark 大模型",
+      "sublabel": "doubao-seed-2-0-lite",
+      "tag": "api/v3",
+      "stage": 4,
+      "row": 2,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/common/config/ai/AiConfig.java",
+          "line": 68,
+          "end_line": 77,
+          "label": "OpenAiChatModel + LangChain4jAiClientImpl"
+        },
+        {
+          "path": "CampusRepairApi/src/main/resources/application.yaml",
+          "line": 46,
+          "end_line": 53,
+          "label": "ark base-url 与 model-name"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/AiClient.java",
+          "line": 9,
+          "end_line": 11,
+          "label": "complete / completeWithImages 接口"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "rule",
+      "type": "backend",
+      "label": "规则兜底",
+      "sublabel": "RULE_ONLY 不调 LLM",
+      "tag": "FALLBACK",
+      "stage": 4,
+      "row": 3,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/TicketAiAnalysisService.java",
+          "line": 86,
+          "end_line": 95,
+          "label": "saveFallback 落 FALLBACK 并直接返回"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/enums/DegradeLevel.java",
+          "line": 9,
+          "end_line": 27,
+          "label": "NORMAL→DROP_IMAGES→MINIMAL_CONTEXT→RULE_ONLY"
+        }
+      ],
+      "yOffset": -24
+    },
+    {
+      "id": "evalstore",
+      "type": "database",
+      "label": "指标落库",
+      "sublabel": "rag_eval_run",
+      "tag": "refusalAccuracy",
+      "stage": 4,
+      "row": 4,
+      "width": 148,
+      "height": 58,
+      "sources": [
+        {
+          "path": "CampusRepairApi/sql/16_schema_rag_eval.sql",
+          "line": 21,
+          "end_line": 43,
+          "label": "run 汇总指标 + 逐条结果表"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rageval/service/RagEvaluationService.java",
+          "line": 159,
+          "end_line": 170,
+          "label": "hitRate / refusalAccuracy / avgLatency"
+        }
+      ],
+      "yOffset": -24
+    }
+  ],
+  "flows": [
+    {
+      "id": "f-ui-oss",
+      "from": "ui",
+      "to": "oss",
+      "label": "图片与附件",
+      "classification": "上传",
+      "labelDy": 25
+    },
+    {
+      "id": "f-ui-split",
+      "from": "ui",
+      "to": "split",
+      "label": "规范原文",
+      "classification": "解析",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f-split-chunk",
+      "from": "split",
+      "to": "chunkdb",
+      "label": "章节分片",
+      "classification": "入库",
+      "labelDy": -10
+    },
+    {
+      "id": "f-split-emb",
+      "from": "split",
+      "to": "emb",
+      "label": "分片文本",
+      "classification": "向量化",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f-chunk-kw",
+      "from": "chunkdb",
+      "to": "kw",
+      "label": "bigram 建索引",
+      "classification": "索引"
+    },
+    {
+      "id": "f-emb-milvus",
+      "from": "emb",
+      "to": "milvus",
+      "label": "2560 维向量",
+      "classification": "写入",
+      "variant": "emphasis",
+      "labelDy": 25
+    },
+    {
+      "id": "f-milvus-vec",
+      "from": "milvus",
+      "to": "vec",
+      "label": "向量召回",
+      "classification": "检索",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f-kw-fuse",
+      "from": "kw",
+      "to": "fuse",
+      "label": "关键词命中",
+      "classification": "召回",
+      "labelDy": 25
+    },
+    {
+      "id": "f-vec-fuse",
+      "from": "vec",
+      "to": "fuse",
+      "label": "向量命中",
+      "classification": "召回",
+      "labelDy": -10
+    },
+    {
+      "id": "f-fuse-ai",
+      "from": "fuse",
+      "to": "ai",
+      "label": "检索上下文",
+      "classification": "组装",
+      "variant": "emphasis"
+    },
+    {
+      "id": "f-ai-gate",
+      "from": "ai",
+      "to": "gate",
+      "label": "估算 + 记账",
+      "classification": "记账",
+      "labelDy": -10
+    },
+    {
+      "id": "f-ai-llm",
+      "from": "ai",
+      "to": "llm",
+      "label": "预算内调用",
+      "classification": "调用",
+      "variant": "emphasis",
+      "labelDy": 25
+    },
+    {
+      "id": "f-gate-rule",
+      "from": "gate",
+      "to": "rule",
+      "label": "降级兜底",
+      "classification": "兜底",
+      "variant": "dashed",
+      "route": "vertical-channel",
+      "fromSide": "right",
+      "toSide": "right",
+      "channelX": 1056,
+      "labelAt": [
+        1028,
+        304
+      ]
+    },
+    {
+      "id": "f-cases-eval",
+      "from": "cases",
+      "to": "evalrun",
+      "label": "加载评测用例",
+      "classification": "跑批"
+    },
+    {
+      "id": "f-eval-store",
+      "from": "evalrun",
+      "to": "evalstore",
+      "label": "指标落库",
+      "classification": "落库"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "主链路：语料 → 向量 → 检索",
+      "items": [
+        "规范与工单附件先落 RustFS，原文经 RagCorpusSplitter 清洗后按章节切 800 字、重叠 120",
+        "chunk 写入 rag_knowledge_chunk，同批文本交 Ark doubao-embedding-text-240715 生成 2560 维向量",
+        "向量写入 Milvus collection campus_repair_knowledge，与关键词索引同源"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "融合与重排",
+      "items": [
+        "关键词 bigram 与向量两路各取 top-k 10，用 RRF（k=60）按排名合并",
+        "窗口内候选交 Bocha gte-rerank 打分，重排不可用时退化为纯 RRF 顺序",
+        "最终分 = 0.7×重排分 + 0.3×RRF 分，取 topK 作为 LLM 上下文"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "评测与兜底",
+      "items": [
+        "内置 8 条基准：7 条可答 + 1 条不可答；不可答只要未被召回即记为拒答命中",
+        "hitRate / recall / precision / mrr / ndcg / refusalAccuracy / avgLatencyMs 写入 rag_eval_run",
+        "日预算 20 万 token，用量过 0.8 降级到 MINIMAL_CONTEXT，过 1.0 直接 RULE_ONLY 不调大模型"
+      ]
+    }
+  ]
+}

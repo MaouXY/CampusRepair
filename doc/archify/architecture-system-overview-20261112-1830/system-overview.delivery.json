@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fc65f8b3-8737-4675-b782-72ad7987afe3",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\architecture-system-overview-20261112-1830\\candidate.json",
+  "output": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\architecture-system-overview-20261112-1830\\system-overview.html",
+  "specification": {
+    "sha256": "5783e11a34c33c60dd092938c203cbefe8113d2a01b757d9bb8ddcdcc5b17aa9",
+    "bytes": 11320
+  },
+  "artifact": {
+    "sha256": "599e42d418c3ea30697f5142f067645dc11cb9763b5536563bb707bf391c1947",
+    "bytes": 780821
+  }
+}

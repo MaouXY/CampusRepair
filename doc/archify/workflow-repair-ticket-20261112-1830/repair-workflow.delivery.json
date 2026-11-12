@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "18dad11a-2ea4-4974-94b9-94263ba3e8ec",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\workflow-repair-ticket-20261112-1830\\candidate.json",
+  "output": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\workflow-repair-ticket-20261112-1830\\repair-workflow.html",
+  "specification": {
+    "sha256": "0ee1803f9e483e197cd31ab918bc1e55f3401b8eef482bf73dfe7863ee80f42f",
+    "bytes": 10834
+  },
+  "artifact": {
+    "sha256": "4e415dd3d8cb287405a5d79edf685a19e3f6c7052a57ed1229ca98d1bc516032",
+    "bytes": 769069
+  }
+}

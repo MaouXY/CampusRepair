@@ -1,0 +1,188 @@
+{
+  "schema_version": 2,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "校园报修工单生命周期 · 状态机",
+    "locale": "zh-CN",
+    "output": "doc/archify/lifecycle-ticket-status-20261112-1830/ticket-lifecycle.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/MaouXY/CampusRepair.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "7f6649519badb633dc513bd43f476f3a56eb2fb7"
+    }
+  },
+  "lanes": [
+    { "id": "main", "label": "主链路（活跃态）" },
+    { "id": "rework", "label": "回退出路（退回）" },
+    { "id": "terminal", "label": "终态集合" }
+  ],
+  "states": [
+    {
+      "id": "pendingReview",
+      "type": "start",
+      "label": "待审核",
+      "sublabel": "PENDING_REVIEW",
+      "tag": "学生已提交",
+      "lane": "main",
+      "col": 0,
+      "step": "01",
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 4, "end_line": 4, "label": "PENDING_REVIEW 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 71, "end_line": 78, "label": "ASSIGN / REJECT 起点" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 108, "end_line": 121, "label": "CREATE 落库 + 流水" }
+      ]
+    },
+    {
+      "id": "assigned",
+      "type": "waiting",
+      "label": "已派单",
+      "sublabel": "ASSIGNED",
+      "tag": "等维修员接单",
+      "lane": "main",
+      "col": 1,
+      "step": "02",
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 5, "end_line": 5, "label": "ASSIGNED 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 71, "end_line": 74, "label": "ASSIGN 规则" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 268, "end_line": 283, "label": "管理员派单落库" }
+      ]
+    },
+    {
+      "id": "processing",
+      "type": "active",
+      "label": "维修中",
+      "sublabel": "PROCESSING",
+      "tag": "维修员处理中",
+      "lane": "main",
+      "col": 2,
+      "step": "03",
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 6, "end_line": 6, "label": "PROCESSING 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 79, "end_line": 86, "label": "ACCEPT 规则" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 399, "end_line": 404, "label": "维修员接单" }
+      ]
+    },
+    {
+      "id": "waitingConfirm",
+      "type": "waiting",
+      "label": "待确认",
+      "sublabel": "WAITING_CONFIRM",
+      "tag": "等学生验收",
+      "lane": "main",
+      "col": 3,
+      "step": "04",
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 7, "end_line": 7, "label": "WAITING_CONFIRM 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 87, "end_line": 98, "label": "EVALUATE / 返工规则" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 423, "end_line": 431, "label": "维修员提交结果" }
+      ]
+    },
+    {
+      "id": "returned",
+      "type": "failure",
+      "label": "已退回",
+      "sublabel": "RETURNED",
+      "tag": "待管理员处置",
+      "lane": "rework",
+      "col": 1,
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 10, "end_line": 10, "label": "RETURNED 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 83, "end_line": 86, "label": "WORKER_RETURN 规则" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 409, "end_line": 418, "label": "退回并清空派单" }
+      ]
+    },
+    {
+      "id": "completed",
+      "type": "success",
+      "label": "已完成",
+      "sublabel": "COMPLETED",
+      "tag": "闭环终态",
+      "lane": "terminal",
+      "col": 3,
+      "step": "05",
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 8, "end_line": 8, "label": "COMPLETED 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 91, "end_line": 94, "label": "EVALUATE 规则" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 152, "end_line": 169, "label": "学生评价校验后转完成" }
+      ]
+    },
+    {
+      "id": "rejected",
+      "type": "failure",
+      "label": "已驳回",
+      "sublabel": "REJECTED",
+      "tag": "可修改重提",
+      "lane": "terminal",
+      "col": 0,
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/enums/TicketStatus.java", "line": 9, "end_line": 9, "label": "REJECTED 枚举" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 75, "end_line": 78, "label": "REJECT 规则" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 99, "end_line": 102, "label": "RESUBMIT 规则" }
+      ]
+    }
+  ],
+  "transitions": [
+    { "id": "pr-assign", "from": "pendingReview", "to": "assigned", "label": "管理员派单" },
+    { "id": "assign-accept", "from": "assigned", "to": "processing", "label": "维修员接单" },
+    { "id": "processing-submit", "from": "processing", "to": "waitingConfirm", "label": "维修员提交结果" },
+    { "id": "confirm-complete", "from": "waitingConfirm", "to": "completed", "label": "学生评价完结", "variant": "emphasis" },
+    { "id": "pr-reject", "from": "pendingReview", "to": "rejected", "label": "管理员驳回", "variant": "security" },
+    { "id": "assigned-return", "from": "assigned", "to": "returned", "label": "维修员退回", "variant": "security" },
+    { "id": "returned-reject", "from": "returned", "to": "rejected", "label": "退回单驳回", "variant": "security" },
+    { "id": "returned-assign", "from": "returned", "to": "assigned", "label": "管理员重派", "variant": "dashed" },
+    { "id": "confirm-rework", "from": "waitingConfirm", "to": "processing", "label": "学生要求返工", "variant": "dashed" },
+    { "id": "reject-resubmit", "from": "rejected", "to": "pendingReview", "label": "学生修改重提", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "主链路：四列推进",
+      "items": [
+        "学生提交（CREATE）直接落库为 PENDING_REVIEW，没有前置状态，因此用起点标记代替入边",
+        "管理员派单 → 维修员接单 → 维修员提交结果，四个活跃状态在主流转行内依次推进",
+        "学生确认评价后进入 COMPLETED（TicketService.java:169 的 EVALUATE），工单闭环"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "驳回与退回：两条回退出路",
+      "items": [
+        "REJECT（管理员驳回）以 PENDING_REVIEW、RETURNED 为起点；REJECTED 属于 TERMINAL_STATUSES（TicketStateMachine.java:75-78、19-22）",
+        "REJECTED 仍是终态集合成员，但 RESUBMIT 能把它送回 PENDING_REVIEW，所以它没有终态双边框",
+        "WORKER_RETURN（维修员退回）只从 ASSIGNED 出发，落库时清空派单人与派单时间（TicketService.java:409-418）",
+        "RETURNED 既不在 active 也不在 terminal 集合，SLA 统计把它单独补进来（TicketService.java:684-687）"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "状态分组与守卫",
+      "items": [
+        "ACTIVE_STATUSES = PENDING_REVIEW、ASSIGNED、PROCESSING、WAITING_CONFIRM",
+        "TERMINAL_STATUSES = COMPLETED、REJECTED；URGEABLE_STATUSES = ASSIGNED、PROCESSING、WAITING_CONFIRM",
+        "canTransition 对 null 来源只放行 CREATE → PENDING_REVIEW，其余按 TRANSITIONS 表匹配 from 与 to",
+        "isActive / isTerminal / isUrgeable 只是三个集合查询，没有第二份状态表"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "校验与落账副作用",
+      "items": [
+        "每次变更都走 transition()：先 ensureTransitionAllowed，再写 status、写工单流水、写操作审计（TicketService.java:568-577）",
+        "角色门禁在方法入口：学生、管理员、维修员各自 requireRole；维修员还要 ensureAssignedToWorker 确认派给了自己",
+        "新建与重提提交后触发 AI 预分析，评价完成后触发知识草稿，两者都挂在 afterCommit",
+        "该服务内没有通知下发逻辑，副作用只有流水、审计和这两类异步触发"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "URGE 催办不是状态转移",
+      "items": [
+        "TicketAction.URGE 存在，却没有登记在 TRANSITIONS 表里，因此画不成箭头",
+        "管理员催办只更新 urgedAt、urgedBy、urgeRemark，并写一条 from 与 to 同值的流水与审计（TicketService.java:248-266）",
+        "前置条件是 isUrgeable，不满足即抛 TICKET_STATUS_INVALID"
+      ]
+    }
+  ]
+}

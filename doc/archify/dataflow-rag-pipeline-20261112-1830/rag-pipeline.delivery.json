@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "833d30e6-3b1d-484d-9cbc-6943f83a9b59",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\dataflow-rag-pipeline-20261112-1830\\candidate.json",
+  "output": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\dataflow-rag-pipeline-20261112-1830\\rag-pipeline.html",
+  "specification": {
+    "sha256": "b44f8652dddc9f61de8e90fce9f4136393bf5faa90bfaa50984cb7c342837be0",
+    "bytes": 17193
+  },
+  "artifact": {
+    "sha256": "f3c4c7aca873d3637c46512d4dd0740cf2ac2b98d3840c6f70b8e4ff29593b4a",
+    "bytes": 788901
+  }
+}

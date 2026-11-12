@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "70bd6586-f3a2-416c-b02e-d5538c682376",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\sequence-dispatch-suggestion-20261112-1830\\candidate.json",
+  "output": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\sequence-dispatch-suggestion-20261112-1830\\dispatch-suggestion.html",
+  "specification": {
+    "sha256": "0f6a29e3e8a6e275f938eb6feb76b58339af954781eeab928ef8314ac2b2c3c8",
+    "bytes": 10961
+  },
+  "artifact": {
+    "sha256": "d6fc9d7964787993a226e6e1c4092f2d5fd9db54acb21636dacb48a9e960300d",
+    "bytes": 773147
+  }
+}

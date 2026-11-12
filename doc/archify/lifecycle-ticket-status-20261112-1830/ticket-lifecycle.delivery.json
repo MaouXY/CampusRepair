@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "02e9cb50-d68e-45a8-b021-578ce0aed019",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\lifecycle-ticket-status-20261112-1830\\candidate.json",
+  "output": "F:\\javaWeb\\毕设接单\\CampusRepair\\doc\\archify\\lifecycle-ticket-status-20261112-1830\\ticket-lifecycle.html",
+  "specification": {
+    "sha256": "c3a336551f8849654040689155df2f0059a5b32c01a5e70767c40bb66b0e6f41",
+    "bytes": 10012
+  },
+  "artifact": {
+    "sha256": "67208d6af53712e51a50e6886cfe0cfeb66d4a076fcfc9003f48453e6982f445",
+    "bytes": 772643
+  }
+}

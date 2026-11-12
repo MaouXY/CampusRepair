@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusRepair 校园报修 · 图解导览</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2c; --panel-2:#16203a; --line:#22304f;
+    --text:#e8eefc; --muted:#93a3c4; --accent:#4da3ff; --accent-2:#54d3a2;
+    --violet:#a78bfa; --amber:#f5b942;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f5f7fb; --panel:#ffffff; --panel-2:#f0f4fb; --line:#dbe3f1;
+           --text:#16233a; --muted:#5b6b86; --accent:#1f6feb; --accent-2:#128a5f;
+           --violet:#6d4ddb; --amber:#b7791f; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1020px;margin:0 auto;padding:56px 24px 72px}
+  header h1{margin:0 0 10px;font-size:30px;letter-spacing:.01em}
+  header p{margin:0;color:var(--muted);max-width:70ch}
+  .meta{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:999px;padding:4px 12px;font-size:12.5px}
+  .chip b{color:var(--text);font-weight:600}
+  h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+    margin:44px 0 14px;font-weight:600}
+  .grid{display:grid;gap:14px}
+  a.card{display:block;text-decoration:none;color:inherit;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+    transition:transform .15s ease,border-color .15s ease,background .15s ease}
+  a.card:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--panel-2)}
+  .card .row{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .num{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--bg);
+    background:var(--accent);border-radius:6px;padding:5px 8px}
+  .t{font-size:17px;font-weight:650}
+  .kind{font-size:12px;color:var(--muted);border:1px solid var(--line);
+    border-radius:6px;padding:1px 7px}
+  .q{margin:9px 0 10px;color:var(--text);opacity:.92}
+  .facts{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
+  .facts li{margin:2px 0}
+  .path{margin-top:10px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+    color:var(--muted);word-break:break-all}
+  .order{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:13px;
+    margin-top:10px;flex-wrap:wrap}
+  footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:13px}
+  code{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;
+    padding:1px 6px;font-size:12.5px;color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>CampusRepair 校园智能报修 · 图解导览</h1>
+    <p>5 个独立页面，从"系统长什么样"一路看到"一张工单怎么走完"、"派单怎么算"、"知识库怎么检索"。每页都可以缩放拖拽，页内有引导视图按钮，可以把某条链路高亮出来。</p>
+    <div class="meta">
+      <span class="chip">证据基线 <b>7f66495</b></span>
+      <span class="chip">Spring Boot <b>3.5.8</b> · <b>:8999</b></span>
+      <span class="chip">Vue3 + TS · <b>:5173</b></span>
+      <span class="chip">MySQL 20 表 · Milvus 2560 维 · RustFS S3</span>
+      <span class="chip">四道门 <b>validate / deliver / check / browser-check</b> 全通过</span>
+    </div>
+  </header>
+
+  <h2>按这个顺序看</h2>
+  <div class="grid">
+    <a class="card" href="architecture-system-overview-20261112-1830/system-overview.html">
+      <div class="row"><span class="num">1</span><span class="t">系统总览</span><span class="kind">architecture</span></div>
+      <p class="q">这个系统有哪几块？谁调用谁？AI 和 RAG 落在哪一环？</p>
+      <ul class="facts">
+        <li>13 个组件：三端合一的 Web → JWT 鉴权 → 6 个业务模块 → 3 类存储 + 2 个外部 AI 服务</li>
+        <li>4 个引导视图：入口与鉴权 / 派单与 AI / 知识库检索 / 存储与依赖</li>
+      </ul>
+      <div class="path">doc/archify/architecture-system-overview-20261112-1830/system-overview.html</div>
+    </a>
+
+    <a class="card" href="workflow-repair-ticket-20261112-1830/repair-workflow.html">
+      <div class="row"><span class="num">2</span><span class="t">工单主流程</span><span class="kind">workflow</span></div>
+      <p class="q">一张报修单从提交到完结，跨了哪几个角色、哪几个状态？</p>
+      <ul class="facts">
+        <li>5 条泳道：学生端 / 管理端 / 维修员端 / 后端与异步任务 / 异常与退回</li>
+        <li>主链路 6 步一路向右；驳回、维修员退回、要求返工三条旁路只画方向，恢复动作写在节点说明里</li>
+      </ul>
+      <div class="path">doc/archify/workflow-repair-ticket-20261112-1830/repair-workflow.html</div>
+    </a>
+
+    <a class="card" href="lifecycle-ticket-status-20261112-1830/ticket-lifecycle.html">
+      <div class="row"><span class="num">3</span><span class="t">工单状态机</span><span class="kind">lifecycle</span></div>
+      <p class="q">7 个状态之间到底允许哪些迁移？退回和返工怎么回去？</p>
+      <ul class="facts">
+        <li><code>TicketStateMachine.TRANSITIONS</code> 8 条表项、10 条连线：<code>ASSIGN</code>/<code>REJECT</code> 各有两个来源</li>
+        <li><code>RESUBMIT</code> 让驳回单回到待审核；<code>URGE</code>（催办）不是迁移，只对活跃态生效</li>
+      </ul>
+      <div class="path">doc/archify/lifecycle-ticket-status-20261112-1830/ticket-lifecycle.html</div>
+    </a>
+
+    <a class="card" href="sequence-dispatch-suggestion-20261112-1830/dispatch-suggestion.html">
+      <div class="row"><span class="num">4</span><span class="t">派单建议调用链</span><span class="kind">sequence</span></div>
+      <p class="q">点一下"派单建议"，后端按什么顺序算分？AI 在哪一步介入？</p>
+      <ul class="facts">
+        <li>7 参与者 / 18 条消息 / 4 个时间段</li>
+        <li>评分 40 技能 + 20 部门 + 20 负载 + 20 质量，返工退回扣分上限 15，取 Top3</li>
+        <li>AI 预分析只在此前已落库时作为建议叠加，接口本身不现场调大模型</li>
+      </ul>
+      <div class="path">doc/archify/sequence-dispatch-suggestion-20261112-1830/dispatch-suggestion.html</div>
+    </a>
+
+    <a class="card" href="dataflow-rag-pipeline-20261112-1830/rag-pipeline.html">
+      <div class="row"><span class="num">5</span><span class="t">RAG 检索与评测链路</span><span class="kind">dataflow</span></div>
+      <p class="q">知识库怎么入库、怎么混合检索、怎么评测、怎么降级兜底？</p>
+      <ul class="facts">
+        <li>语料 → 800 字切分（重叠 120）→ doubao embedding 2560 维 → Milvus</li>
+        <li>关键词 bigram ∥ 向量 → RRF（k=60）→ gte-rerank（0.7 重排 + 0.3 RRF）→ Top5</li>
+        <li>日预算 20 万 token、80% 触发降级，最低档 <code>RULE_ONLY</code> 不调模型；评测结果落 <code>rag_eval_run</code></li>
+      </ul>
+      <div class="path">doc/archify/dataflow-rag-pipeline-20261112-1830/rag-pipeline.html</div>
+    </a>
+  </div>
+
+  <footer>
+    证据来自提交 <code>7f66495</code> 的已提交源码（Java / SQL / application.yaml），节点引用可点开查看；未引用来路不明的未跟踪文件。
+    每张图同目录都留了 <code>candidate.json</code> 与 <code>*.finalize.json</code> / <code>*.browser-check.json</code> 回执，改了候选就可重新生成。
+  </footer>
+</div>
+</body>
+</html>

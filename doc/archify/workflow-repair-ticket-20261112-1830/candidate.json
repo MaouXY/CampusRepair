@@ -1,0 +1,442 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "CampusRepair 校园报修 · 工单主流程",
+    "subtitle": "学生提交 → 管理员审核派单 → 维修员处置 → 学生确认完结，退回与返工走旁路",
+    "locale": "zh-CN",
+    "output": "doc/archify/workflow-repair-ticket-20261112-1830/repair-workflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/MaouXY/CampusRepair.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "7f6649519badb633dc513bd43f476f3a56eb2fb7"
+    },
+    "views": [
+      {
+        "id": "happy",
+        "label": "主链路",
+        "focus": [
+          "submit",
+          "review",
+          "assign",
+          "accept",
+          "submitResult",
+          "evaluate"
+        ],
+        "note": "五个状态迁移一路向右：待审核 → 已派单 → 维修中 → 待确认 → 已完成"
+      },
+      {
+        "id": "ai",
+        "label": "AI 预分析",
+        "focus": [
+          "submit",
+          "review",
+          "knowledge"
+        ],
+        "note": "提交后 afterCommit 异步预分析给管理员建议，评价完结后异步沉淀知识草稿，两者都不改状态"
+      },
+      {
+        "id": "exceptions",
+        "label": "退回与返工",
+        "focus": [
+          "reject",
+          "workerReturn",
+          "rework"
+        ],
+        "note": "三条旁路都回到活跃态：驳回待重提、退回待重派、返工待重交"
+      }
+    ],
+    "viewBox": [
+      1240,
+      786
+    ]
+  },
+  "lanes": [
+    {
+      "id": "student",
+      "label": "学生端 /student"
+    },
+    {
+      "id": "admin",
+      "label": "管理端 /admin"
+    },
+    {
+      "id": "worker",
+      "label": "维修员端 /worker"
+    },
+    {
+      "id": "system",
+      "label": "后端服务与异步任务"
+    },
+    {
+      "id": "exception",
+      "label": "异常与退回",
+      "variant": "exception"
+    }
+  ],
+  "phases": [
+    {
+      "id": "p_intake",
+      "label": "提报",
+      "fromCol": 0,
+      "toCol": 0
+    },
+    {
+      "id": "p_dispatch",
+      "label": "审核与派单",
+      "fromCol": 1,
+      "toCol": 2,
+      "variant": "emphasis"
+    },
+    {
+      "id": "p_execute",
+      "label": "接单与处置",
+      "fromCol": 3,
+      "toCol": 4
+    },
+    {
+      "id": "p_close",
+      "label": "确认与沉淀",
+      "fromCol": 5,
+      "toCol": 5,
+      "variant": "dashed"
+    }
+  ],
+  "mainPath": [
+    "submit",
+    "review",
+    "assign",
+    "accept",
+    "submitResult",
+    "evaluate"
+  ],
+  "semanticChecks": {
+    "allowedRoots": [
+      "submit"
+    ],
+    "allowedTerminals": [
+      "knowledge",
+      "reject",
+      "workerReturn",
+      "rework"
+    ],
+    "requiredEdges": [
+      {
+        "from": "submit",
+        "to": "review"
+      },
+      {
+        "from": "review",
+        "to": "assign"
+      },
+      {
+        "from": "assign",
+        "to": "accept"
+      },
+      {
+        "from": "accept",
+        "to": "submitResult"
+      },
+      {
+        "from": "submitResult",
+        "to": "evaluate"
+      },
+      {
+        "from": "evaluate",
+        "to": "knowledge"
+      }
+    ],
+    "requiredPaths": [
+      {
+        "from": "submit",
+        "to": "knowledge"
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "submit",
+      "lane": "student",
+      "col": 0,
+      "type": "frontend",
+      "label": "提交报修",
+      "sublabel": "图片 + 位置 + 分类",
+      "tag": "CREATE",
+      "width": 150,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "提交报修"
+        }
+      ]
+    },
+    {
+      "id": "evaluate",
+      "lane": "student",
+      "col": 5,
+      "type": "frontend",
+      "label": "确认评价",
+      "sublabel": "评分 + 评价 → 完结",
+      "tag": "EVALUATE",
+      "width": 150,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "确认评价"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "lane": "admin",
+      "col": 1,
+      "type": "frontend",
+      "label": "待审核工单",
+      "sublabel": "分类 / 优先级 / 超时 / 催办",
+      "width": 160,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "待审核工单"
+        }
+      ]
+    },
+    {
+      "id": "assign",
+      "lane": "admin",
+      "col": 2,
+      "type": "frontend",
+      "label": "派单",
+      "sublabel": "AI 建议 + 规则评分",
+      "tag": "ASSIGN",
+      "width": 150,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "派单"
+        }
+      ]
+    },
+    {
+      "id": "accept",
+      "lane": "worker",
+      "col": 3,
+      "type": "frontend",
+      "label": "接单",
+      "sublabel": "ASSIGNED → PROCESSING",
+      "tag": "ACCEPT",
+      "width": 160,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "接单"
+        }
+      ]
+    },
+    {
+      "id": "submitResult",
+      "lane": "worker",
+      "col": 4,
+      "type": "frontend",
+      "label": "提交维修结果",
+      "sublabel": "结果图片 + 说明 → 待确认",
+      "tag": "SUBMIT_RESULT",
+      "width": 160,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "提交维修结果"
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "lane": "system",
+      "col": 5,
+      "type": "backend",
+      "label": "知识草稿",
+      "sublabel": "完结后沉淀，待管理员审核",
+      "tag": "afterCommit",
+      "width": 170,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "知识草稿"
+        }
+      ]
+    },
+    {
+      "id": "reject",
+      "lane": "exception",
+      "col": 1,
+      "type": "backend",
+      "label": "已驳回",
+      "sublabel": "学生修改后可重提",
+      "width": 150,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "已驳回"
+        }
+      ]
+    },
+    {
+      "id": "workerReturn",
+      "lane": "exception",
+      "col": 2,
+      "type": "backend",
+      "label": "已退回",
+      "sublabel": "管理员可重新派单",
+      "width": 150,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "已退回"
+        }
+      ]
+    },
+    {
+      "id": "rework",
+      "lane": "exception",
+      "col": 4,
+      "type": "backend",
+      "label": "返工重处",
+      "sublabel": "维修员可重交结果",
+      "width": 150,
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java",
+          "line": 14,
+          "end_line": 30,
+          "label": "返工重处"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-submit-review",
+      "from": "submit",
+      "to": "review",
+      "label": "提交报修",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e-review-assign",
+      "from": "review",
+      "to": "assign",
+      "label": "审核通过，选人派单",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e-assign-accept",
+      "from": "assign",
+      "to": "accept",
+      "label": "派单通知维修员",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e-accept-result",
+      "from": "accept",
+      "to": "submitResult",
+      "label": "上门维修",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e-result-evaluate",
+      "from": "submitResult",
+      "to": "evaluate",
+      "label": "结果待学生确认",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e-evaluate-knowledge",
+      "from": "evaluate",
+      "to": "knowledge",
+      "label": "评价完结后异步沉淀",
+      "variant": "dashed",
+      "role": "async"
+    },
+    {
+      "id": "e-review-reject",
+      "from": "review",
+      "to": "reject",
+      "label": "驳回",
+      "role": "error"
+    },
+    {
+      "id": "e-assign-return",
+      "from": "assign",
+      "to": "workerReturn",
+      "label": "维修员退回",
+      "role": "branch"
+    },
+    {
+      "id": "e-evaluate-rework",
+      "from": "evaluate",
+      "to": "rework",
+      "label": "不满意，要求返工",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "谁在操作",
+      "items": [
+        "学生端 /student、管理端 /admin、维修员端 /worker 三个入口，JWT 里带角色",
+        "每个动作都由 TicketService 校验角色与当前状态后才允许迁移"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "状态机约束",
+      "items": [
+        "TicketStateMachine.TRANSITIONS 登记 8 条迁移，含 RESUBMIT（已驳回→待审核）与 ASSIGN/REJECT 的双来源",
+        "URGE（催办）不是状态迁移，只允许对 ASSIGNED / PROCESSING / WAITING_CONFIRM 生效",
+        "退回与返工是环路，画面上只画分支方向，恢复动作写在节点说明里"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "异步副作用",
+      "items": [
+        "提交后 afterCommit 触发 AI 预分析，结果只作为管理员建议",
+        "评价完结后 afterCommit 触发知识草稿，转人工审核后才进知识库"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "时效与留痕",
+      "items": [
+        "SLA 默认 LOW 48h / MEDIUM 24h / HIGH 4h，超时在列表标红",
+        "每次迁移写一条 ticket_flow 记录，关键动作写操作审计"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "CampusRepair 校园智能报修 · 系统总览",
+    "subtitle": "三角色 Web 端 + Spring Boot 后端 + MySQL / Milvus / RustFS + Ark 大模型",
+    "locale": "zh-CN",
+    "output": "doc/archify/architecture-system-overview-20261112-1830/system-overview.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/MaouXY/CampusRepair.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "7f6649519badb633dc513bd43f476f3a56eb2fb7"
+    },
+    "views": [
+      {
+        "id": "entry",
+        "label": "入口与鉴权",
+        "focus": ["web", "security", "ticket"],
+        "note": "三个角色的 Vue 单页应用统一走 /api/v1，JWT 过滤器先认证再按角色放行"
+      },
+      {
+        "id": "dispatch",
+        "label": "派单与 AI",
+        "focus": ["ticket", "dispatch", "ai", "mysql"],
+        "note": "工单提交后异步预分析；管理员看派单建议时叠加规则评分与 AI 推荐"
+      },
+      {
+        "id": "knowledge",
+        "label": "知识库检索",
+        "focus": ["rag", "milvus", "ark", "bocha"],
+        "note": "关键词 + 向量双路召回，RRF(k=60) 融合后交给 rerank，再与 LLM 组装维修建议"
+      },
+      {
+        "id": "storage",
+        "label": "存储与依赖",
+        "focus": ["mysql", "milvus", "rustfs"],
+        "note": "业务数据在 MySQL，向量在 Milvus，报修图片在 RustFS：三种存储各管一类数据"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "CampusRepairWeb",
+      "sublabel": "Vue 3 + TS · 学生/维修工/管理端",
+      "tag": "Vite :5173",
+      "pos": [30, 150],
+      "size": [170, 90],
+      "sources": [
+        { "path": "CampusRepairWeb/src/router/index.ts", "line": 24, "end_line": 93, "label": "角色路由" },
+        { "path": "CampusRepairWeb/src/utils/request.ts", "line": 14, "end_line": 21, "label": "axios 拦截器" }
+      ]
+    },
+    {
+      "id": "security",
+      "type": "security",
+      "label": "JWT 鉴权",
+      "sublabel": "过滤器 + 角色守卫",
+      "pos": [310, 150],
+      "size": [150, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/common/config/SecurityConfig.java", "line": 37, "end_line": 57 },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/common/security/JwtAuthenticationFilter.java", "line": 25, "end_line": 53 }
+      ]
+    },
+    {
+      "id": "ticket",
+      "type": "backend",
+      "label": "工单与状态机",
+      "sublabel": "TicketService · 9 个动作",
+      "pos": [560, 100],
+      "size": [180, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/service/TicketService.java", "line": 271, "end_line": 283, "label": "派单动作" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ticket/state/TicketStateMachine.java", "line": 14, "end_line": 30, "label": "状态集合" }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "type": "backend",
+      "label": "派单评分",
+      "sublabel": "技能40 · 部门20 · 负载20 · 质量20",
+      "pos": [560, 280],
+      "size": [180, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchService.java", "line": 41, "end_line": 49, "label": "suggest 分支" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchScoringService.java", "line": 146, "end_line": 146, "label": "按当前画像过滤" }
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "backend",
+      "label": "AI 预分析",
+      "sublabel": "分类/优先级/摘要/风险",
+      "pos": [560, 460],
+      "size": [180, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/AiTokenMonitor.java", "line": 25, "end_line": 60, "label": "预算与降级" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/controller/AdminTicketAiController.java", "line": 15, "end_line": 15 }
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "知识库检索",
+      "sublabel": "关键词 + 向量 · RRF(k=60)",
+      "pos": [560, 640],
+      "size": [180, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagKnowledgeService.java", "line": 352, "end_line": 374, "label": "混合检索入口" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/RagFusionService.java", "line": 29, "end_line": 34, "label": "RRF 常量" },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rageval/controller/AdminRagEvalController.java", "line": 63, "end_line": 63, "label": "评测跑批" }
+      ]
+    },
+    {
+      "id": "file",
+      "type": "backend",
+      "label": "附件服务",
+      "sublabel": "报修图片 · 结果图片",
+      "pos": [560, 820],
+      "size": [180, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/file/service/FileService.java", "line": 45, "end_line": 57, "label": "上传到 RustFS" }
+      ]
+    },
+    {
+      "id": "mysql",
+      "type": "database",
+      "label": "MySQL",
+      "sublabel": "campus_repair · 20 张表 · MyBatis-Plus",
+      "pos": [850, 100],
+      "size": [190, 600],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 9, "end_line": 10, "label": "数据源" }
+      ]
+    },
+    {
+      "id": "milvus",
+      "type": "database",
+      "label": "Milvus 向量库",
+      "sublabel": "campus_repair_knowledge · 2560 维",
+      "pos": [850, 740],
+      "size": [190, 110],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 94, "end_line": 103 },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/rag/service/MilvusRagVectorService.java", "line": 35, "end_line": 46 }
+      ]
+    },
+    {
+      "id": "rustfs",
+      "type": "cloud",
+      "label": "RustFS 对象存储",
+      "sublabel": "S3 :9990 · bucket campus-repair",
+      "pos": [850, 880],
+      "size": [190, 110],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 156, "end_line": 159 },
+        { "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/file/service/FileService.java", "line": 49, "end_line": 57 }
+      ]
+    },
+    {
+      "id": "ark",
+      "type": "external",
+      "label": "Ark 大模型",
+      "sublabel": "对话 + embedding",
+      "pos": [140, 460],
+      "size": [170, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 49, "end_line": 49, "label": "AI base-url" },
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 118, "end_line": 118, "label": "embedding base-url" }
+      ]
+    },
+    {
+      "id": "bocha",
+      "type": "external",
+      "label": "Bocha Rerank",
+      "sublabel": "gte-rerank · 融合权重 0.7",
+      "pos": [140, 640],
+      "size": [170, 90],
+      "sources": [
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 85, "end_line": 90 },
+        { "path": "CampusRepairApi/src/main/resources/application.yaml", "line": 145, "end_line": 146, "label": "融合权重" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "CampusRepairApi · Spring Boot 3.5.8 · :8999",
+      "wraps": ["security", "ticket", "dispatch", "ai", "rag", "file"]
+    },
+    {
+      "kind": "region",
+      "label": "外部 AI 服务",
+      "wraps": ["ark", "bocha"]
+    }
+  ],
+  "connections": [
+    { "id": "web-gate", "from": "web", "to": "security", "label": "REST /api/v1", "variant": "emphasis" },
+    { "id": "gate-ticket", "from": "security", "to": "ticket", "label": "JWT 校验", "fromSide": "right", "toSide": "left" },
+    { "id": "ticket-dispatch", "from": "ticket", "to": "dispatch", "label": "派单", "fromSide": "bottom", "toSide": "top" },
+    { "id": "ticket-ai", "from": "ticket", "to": "ai", "label": "异步预分析", "variant": "dashed", "fromSide": "left", "toSide": "left" },
+    { "id": "ticket-db", "from": "ticket", "to": "mysql", "label": "工单落库", "toSide": "left" },
+    { "id": "dispatch-db", "from": "dispatch", "to": "mysql", "label": "评分快照", "fromSide": "right", "toSide": "left" },
+    { "id": "ai-db", "from": "ai", "to": "mysql", "label": "分析/token", "fromSide": "right", "toSide": "left" },
+    { "id": "rag-milvus", "from": "rag", "to": "milvus", "label": "向量检索", "fromSide": "right", "toSide": "left" },
+    { "id": "ai-ark", "from": "ai", "to": "ark", "label": "对话补全", "fromSide": "left", "toSide": "right" },
+    { "id": "rag-ark", "from": "rag", "to": "ark", "label": "embedding", "fromSide": "left", "toSide": "right" },
+    { "id": "rag-bocha", "from": "rag", "to": "bocha", "label": "rerank", "fromSide": "left", "toSide": "right" },
+    { "id": "file-rustfs", "from": "file", "to": "rustfs", "label": "S3 图片", "fromSide": "right", "toSide": "left" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "角色与入口",
+      "items": [
+        "一个 Vue 3 单页应用承载三种角色：STUDENT 报修 / WORKER 处理 / ADMIN 后台，外加 ADMIN 数据大屏",
+        "路由 meta.role 做前端守卫，后端 SecurityConfig 再按 JWT + 角色放行，前后端双重校验",
+        "开发态 Vite :5173，/api 代理到 127.0.0.1:8999"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "工单闭环",
+      "items": [
+        "TicketStateMachine 用 9 个动作（CREATE/ASSIGN/REJECT/ACCEPT/WORKER_RETURN/SUBMIT_RESULT/EVALUATE/REQUEST_REWORK/RESUBMIT）约束 7 个状态",
+        "派单建议返回 3 个候选 + 推荐理由 + 置信度，前端一键填入；AI 不可用时退化为纯规则",
+        "催办（URGE）不改变状态；关键操作写 OperationAuditService 审计日志"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "AI 与 RAG",
+      "items": [
+        "工单提交/派单后异步预分析：分类、优先级、摘要、风险等级，结果落 repair_ai_analysis",
+        "RAG：关键词(bigram) + Milvus 向量双路召回 → RRF(k=60) → Bocha rerank → 0.7×rerank + 0.3×RRF → topK",
+        "token 监控：日预算 200000，用到 80% 开始降级 NORMAL→DROP_IMAGES→MINIMAL_CONTEXT→RULE_ONLY",
+        "RAG 评测跑批输出 hitRate / recallAtK / mrr / ndcgAtK / refusalAccuracy，用于回归检索质量"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "数据与运维",
+      "items": [
+        "MySQL 存业务台账（20 张表，MyBatis-Plus + 逻辑删除），Milvus 存知识分片向量，RustFS 存图片",
+        "统计模块提供概览、趋势、绩效、热点与月报，供管理端与大屏使用",
+        "所有 AI 调用记录 ai_task_record，便于排障与灰度"
+      ]
+    }
+  ]
+}

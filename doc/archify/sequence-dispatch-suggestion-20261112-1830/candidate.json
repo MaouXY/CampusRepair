@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "管理员点击「AI 派单建议」后的完整调用链",
+    "locale": "zh-CN",
+    "output": "doc/archify/sequence-dispatch-suggestion-20261112-1830/dispatch-suggestion.html",
+    "quality_profile": "showcase",
+    "column_fit": "spread",
+    "viewBox": [1440, 924],
+    "repository": {
+      "url": "https://github.com/MaouXY/CampusRepair.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "7f6649519badb633dc513bd43f476f3a56eb2fb7"
+    }
+  },
+  "participants": [
+    {
+      "id": "admin",
+      "type": "external",
+      "label": "管理员"
+    },
+    {
+      "id": "webpage",
+      "type": "frontend",
+      "label": "管理端工单页",
+      "sources": [
+        {
+          "path": "CampusRepairWeb/src/api/ai.ts",
+          "line": 19,
+          "end_line": 23,
+          "label": "getDispatchSuggestionApi"
+        },
+        {
+          "path": "CampusRepairWeb/src/views/admin/AdminTicketsView.vue",
+          "line": 209,
+          "end_line": 228,
+          "label": "加载建议并填入表单"
+        }
+      ]
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "label": "派单建议接口",
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/controller/AdminDispatchController.java",
+          "line": 14,
+          "end_line": 22,
+          "label": "GET dispatch-suggestion"
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "type": "backend",
+      "label": "派单编排服务",
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchService.java",
+          "line": 40,
+          "end_line": 79,
+          "label": "suggest 主流程"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchService.java",
+          "line": 81,
+          "end_line": 118,
+          "label": "候选与推荐人回落"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchService.java",
+          "line": 151,
+          "end_line": 168,
+          "label": "requireAdmin / requireTicket"
+        }
+      ]
+    },
+    {
+      "id": "scoring",
+      "type": "backend",
+      "label": "派单评分服务",
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchScoringService.java",
+          "line": 82,
+          "end_line": 112,
+          "label": "plan / rankCandidates"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchScoringService.java",
+          "line": 146,
+          "end_line": 170,
+          "label": "filterDispatchAvailable"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/service/WorkerDispatchScoringService.java",
+          "line": 217,
+          "end_line": 248,
+          "label": "加权打分"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "MySQL 库",
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/resources/application.yaml",
+          "line": 9,
+          "end_line": 9,
+          "label": "数据源 campus_repair"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/dispatch/entity/WorkerDispatchScoreSnapshot.java",
+          "line": 12,
+          "end_line": 12,
+          "label": "worker_dispatch_score_snapshot"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/entity/RepairAiAnalysis.java",
+          "line": 13,
+          "end_line": 13,
+          "label": "repair_ai_analysis"
+        }
+      ]
+    },
+    {
+      "id": "ark",
+      "type": "cloud",
+      "label": "Ark 大模型",
+      "sources": [
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/AiClient.java",
+          "line": 7,
+          "end_line": 11,
+          "label": "AiClient 接口"
+        },
+        {
+          "path": "CampusRepairApi/src/main/java/com/maou/apptemplateapi/module/ai/service/TicketAiAnalysisService.java",
+          "line": 102,
+          "end_line": 109,
+          "label": "调用并写快照"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    { "from": 194, "to": 365, "label": "① 触发与鉴权" },
+    { "from": 365, "to": 501, "label": "② 规则评分与排序" },
+    { "from": 501, "to": 671, "label": "③ AI 快照候选（有分析时）" },
+    { "from": 671, "to": 800, "label": "④ 推荐与返回" }
+  ],
+  "messages": [
+    {
+      "id": "seed-analysis",
+      "from": "ark",
+      "to": "db",
+      "y": 178,
+      "label": "此前：AI 预分析已落库",
+      "variant": "dashed",
+      "note": "TicketAiAnalysisService 落库后才有关联快照"
+    },
+    {
+      "id": "open-detail",
+      "from": "admin",
+      "to": "webpage",
+      "y": 212,
+      "label": "打开详情，展开派单建议",
+      "variant": "default"
+    },
+    {
+      "id": "http-get",
+      "from": "webpage",
+      "to": "controller",
+      "y": 246,
+      "label": "GET /api/v1/admin/tickets/{ticketId}/dispatch-suggestion",
+      "variant": "emphasis",
+      "note": "JwtAuthenticationFilter 解析 Bearer Token"
+    },
+    {
+      "id": "suggest-call",
+      "from": "controller",
+      "to": "dispatch",
+      "y": 280,
+      "label": "suggest(ticketId)",
+      "variant": "security",
+      "note": "AdminDispatchController → requireAdmin；非管理员抛 FORBIDDEN"
+    },
+    {
+      "id": "require-ticket",
+      "from": "dispatch",
+      "to": "db",
+      "y": 314,
+      "label": "requireTicket: repair_ticket",
+      "variant": "default"
+    },
+    {
+      "id": "ticket-row",
+      "from": "db",
+      "to": "dispatch",
+      "y": 348,
+      "label": "工单行（deleted=1 视为不存在）",
+      "variant": "return"
+    },
+    {
+      "id": "plan",
+      "from": "dispatch",
+      "to": "scoring",
+      "y": 382,
+      "label": "plan(ticket)",
+      "variant": "emphasis",
+      "note": "WorkerDispatchScoringService：分类 → 期望部门 / 所需技能"
+    },
+    {
+      "id": "rank-query",
+      "from": "scoring",
+      "to": "db",
+      "y": 416,
+      "label": "加载打分数据",
+      "variant": "default",
+      "note": "可用维修员(enabled=1)、画像、活跃单、评价、返工流水"
+    },
+    {
+      "id": "rank-rows",
+      "from": "db",
+      "to": "scoring",
+      "y": 450,
+      "label": "行集",
+      "variant": "return"
+    },
+    {
+      "id": "plan-return",
+      "from": "scoring",
+      "to": "dispatch",
+      "y": 484,
+      "label": "DispatchPlan：Top3 候选",
+      "variant": "return",
+      "note": "技能40/部门20/负载20/质量20 − 返工扣分≤15；总分↓→活跃↑→id↑"
+    },
+    {
+      "id": "latest-analysis",
+      "from": "dispatch",
+      "to": "db",
+      "y": 518,
+      "label": "latestAnalysis：repair_ai_analysis",
+      "variant": "default",
+      "note": "WorkerDispatchService：createdAt 倒序取最近一条"
+    },
+    {
+      "id": "analysis-return",
+      "from": "db",
+      "to": "dispatch",
+      "y": 552,
+      "label": "analysis 或 null",
+      "variant": "return",
+      "note": "无分析 → 直接用 plan.candidates()，来源 RULE"
+    },
+    {
+      "id": "snapshot-load",
+      "from": "dispatch",
+      "to": "scoring",
+      "y": 586,
+      "label": "loadSnapshotCandidates(analysisId, ticketId)",
+      "variant": "dashed",
+      "note": "读 worker_dispatch_score_snapshot；快照为空则 WARN 回落规则候选"
+    },
+    {
+      "id": "availability-filter",
+      "from": "dispatch",
+      "to": "scoring",
+      "y": 620,
+      "label": "filterDispatchAvailable(candidates)",
+      "variant": "dashed",
+      "note": "本次修复新增：按当前账号启用与画像可派单过滤，全空回退 plan"
+    },
+    {
+      "id": "usable-candidates",
+      "from": "scoring",
+      "to": "dispatch",
+      "y": 654,
+      "label": "可用候选（快照 ∩ 当前画像）",
+      "variant": "return"
+    },
+    {
+      "id": "suggestion-response",
+      "from": "dispatch",
+      "to": "webpage",
+      "y": 688,
+      "label": "DispatchSuggestionResponse",
+      "variant": "return",
+      "note": "定推荐人 → 定来源(AI/AI_FALLBACK/RULE) → markRecommended → 拼理由"
+    },
+    {
+      "id": "fill-form",
+      "from": "webpage",
+      "to": "admin",
+      "y": 722,
+      "label": "一键填入派单表单",
+      "variant": "return",
+      "note": "推荐人不在可派单列表时弹告警"
+    },
+    {
+      "id": "empty-candidates",
+      "from": "dispatch",
+      "to": "webpage",
+      "y": 756,
+      "label": "候选为空 → 提示先维护画像",
+      "variant": "dashed",
+      "note": "来源 RULE，recommendedWorkerId=null"
+    }
+  ],
+  "activations": [
+    { "participant": "webpage", "from": 226, "to": 730, "type": "frontend" },
+    { "participant": "controller", "from": 250, "to": 692, "type": "backend" },
+    { "participant": "dispatch", "from": 284, "to": 692, "type": "backend" },
+    { "participant": "scoring", "from": 386, "to": 658, "type": "backend" },
+    { "participant": "db", "from": 300, "to": 660, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "打分口径 · WorkerDispatchScoringService",
+      "items": [
+        "技能匹配 40 + 部门命中 20 + 负载余量 20 + 历史质量 20，再减返工/退回扣分（每次 3 分，上限 15），总分不低于 0",
+        "质量分 = 历史评价均分 × 20 ÷ 5；无评价默认 12 分",
+        "排序：总分↓ → 当前活跃工单↑ → workerId↑，取前 3 名"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "分支与降级 · WorkerDispatchService",
+      "items": [
+        "无 AI 分析：候选直接用 plan.candidates()，来源 RULE",
+        "有分析：读派单快照；快照为空或全部被过滤时打 WARN 并回落规则候选",
+        "AI 建议的 workerId 不在候选内：打 WARN 后回退规则第一名",
+        "分析状态非 SUCCESS：来源记为 AI_FALLBACK，理由标注降级状态"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "响应与前端 · DispatchSuggestionResponse",
+      "items": [
+        "返回候选列表、recommendedWorkerId、reason 与 recommendationSource",
+        "reason = AI 说明 +「规则评分：总分…，技能匹配…，部门未命中，当前活跃工单 x/y，历史质量分…，返工/退回扣分…」",
+        "前端按来源染色标签，点击即把推荐人写入派单表单"
+      ]
+    }
+  ]
+}
