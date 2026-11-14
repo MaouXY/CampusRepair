@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   批量生成演示工单（用于让列表分页、统计图表更丰富），图片资源复用 test-img。
 
@@ -8,13 +8,18 @@
     desc          报修描述（必填）
     loc / cat     地点ID / 分类ID
     prio          优先级 LOW / MEDIUM / HIGH
-    flow          目标状态：PENDING / ASSIGNED / PROCESSING / WAITING_CONFIRM / COMPLETED / RETURNED / REJECTED
+    flow          目标状态：PENDING / ASSIGNED / PROCESSING / WAITING_MATERIAL /
+                  WAITING_CONFIRM / COMPLETED / RETURNED / REJECTED
     worker        维修员ID（非 PENDING 必填）：10002 李师傅 / 12004 赵师傅 / 12005 周师傅
+                  / 12007 孙师傅 / 12008 郑师傅
     student       提交人账号：student01~student04
     daysAgo       提交时间前移天数（用于把数据铺开到近一个月，并制造 SLA 超时样本）
     image         test-img 中的分组关键字（填了就会上传一组维修前照片作为报修图）
     withResultImage  是否需要额外上传维修后照片作为结果图
     result / remark  处理结果（WAITING_CONFIRM / COMPLETED 需要）
+    materialReason / materialExpectedDays  待料原因与预计到货天数（flow=WAITING_MATERIAL 需要）
+    materialAck      是否让学生先确认已知晓（flow=WAITING_MATERIAL 可选）
+    workTypes / dutyAreas  该师傅的工种与责任区（仅用于规格文件里自查，脚本不写库）
     evalScore / evalContent  学生评价（COMPLETED 需要）
     returnReason / rejectReason  退回 / 驳回原因
 
@@ -58,6 +63,8 @@ function Get-WorkerHeader([long]$workerId) {
             10002 { 'worker01' }
             12004 { 'worker02' }
             12005 { 'worker03' }
+            12007 { 'worker04' }
+            12008 { 'worker05' }
             default { throw "未知维修员账号：$workerId" }
         }
         $script:workerTokens[$workerId] = @{ Authorization = "Bearer $(Login $account)" }
@@ -128,8 +135,20 @@ foreach ($spec in $specs) {
         }
         $worker = Get-WorkerHeader ([long]$spec.worker)
 
-        if ($spec.flow -in @('PROCESSING', 'WAITING_CONFIRM', 'COMPLETED')) {
+        if ($spec.flow -in @('PROCESSING', 'WAITING_MATERIAL', 'WAITING_CONFIRM', 'COMPLETED')) {
             $null = Post-Json "/api/v1/worker/tickets/$id/accept" $worker @{}
+        }
+        # 缺料待料：维修员上报缺料并暂停 SLA，可选让学生先确认已知晓
+        if ($spec.flow -eq 'WAITING_MATERIAL') {
+            $expectedAt = if ($spec.materialExpectedDays) {
+                (Get-Date).AddDays([int]$spec.materialExpectedDays).ToString('yyyy-MM-ddTHH:mm:ss')
+            } else { $null }
+            $null = Post-Json "/api/v1/worker/tickets/$id/material" $worker @{
+                reason = $spec.materialReason; expectedAt = $expectedAt
+            }
+            if ($spec.materialAck) {
+                $null = Post-Json "/api/v1/student/tickets/$id/material/ack" $student @{}
+            }
         }
         # 结果图必须在「处理中」状态绑定（状态机要求 PROCESSING）
         if ($spec.withResultImage -and $spec.flow -in @('WAITING_CONFIRM', 'COMPLETED')) {
@@ -170,7 +189,10 @@ UPDATE repair_ticket SET
   sla_deadline_at = DATE_SUB(sla_deadline_at, INTERVAL $d DAY),
   assigned_at = IF(assigned_at IS NULL, NULL, DATE_SUB(assigned_at, INTERVAL $d DAY)),
   processed_at = IF(processed_at IS NULL, NULL, DATE_SUB(processed_at, INTERVAL $d DAY)),
-  urged_at = IF(urged_at IS NULL, NULL, DATE_SUB(urged_at, INTERVAL $d DAY))
+  urged_at = IF(urged_at IS NULL, NULL, DATE_SUB(urged_at, INTERVAL $d DAY)),
+  material_pending_at = IF(material_pending_at IS NULL, NULL, DATE_SUB(material_pending_at, INTERVAL $d DAY)),
+  material_expected_at = IF(material_expected_at IS NULL, NULL, DATE_SUB(material_expected_at, INTERVAL $d DAY)),
+  material_ack_at = IF(material_ack_at IS NULL, NULL, DATE_SUB(material_ack_at, INTERVAL $d DAY))
 WHERE id = $($item.id);
 UPDATE repair_ticket_flow SET created_at = DATE_SUB(created_at, INTERVAL $d DAY) WHERE ticket_id = $($item.id);
 "@
@@ -204,8 +226,9 @@ Write-Host '本次新增工单状态分布：' -ForegroundColor Cyan
 $created | Group-Object flow | ForEach-Object { "  {0,-16} {1} 条" -f $_.Name, $_.Count }
 Write-Host ''
 $overview = (Invoke-RestMethod -Uri "$ApiBase/api/v1/admin/tickets/todo-overview" -Headers $admin).data
-Write-Host ("管理端待办：待审核={0} 退回={1} 超时={2} 督办={3} 待确认={4}" -f `
-    $overview.pendingReview, $overview.returned, $overview.overdue, $overview.urged, $overview.waitingConfirm)
+Write-Host ("管理端待办：待审核={0} 退回={1} 超时={2} 督办={3} 待确认={4} 待料={5} 待料未确认={6}" -f `
+    $overview.pendingReview, $overview.returned, $overview.overdue, $overview.urged, $overview.waitingConfirm, `
+    $overview.waitingMaterial, $overview.materialUnacked)
 $stats = (Invoke-RestMethod -Uri "$ApiBase/api/v1/admin/stats/overview" -Headers $admin).data
 Write-Host ("统计总览：今日报修={0} 待派单={1} 处理中={2} 已完成={3} 平均评分={4}" -f `
     $stats.todayTickets, $stats.pendingReview, $stats.processing, $stats.completed, $stats.averageScore)

@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   校园报修系统「演示一键启动」脚本：拉起依赖容器 + 后端 + 前端，并打印演示前检查清单。
 
@@ -113,8 +113,9 @@ try {
         $status.hybridEnabled, $status.rrfK, $status.minVectorScore, $status.rerankEnabled, $status.rerankBlendWeight) -ForegroundColor Green
 
     $todo = (Invoke-RestMethod -Uri "$ApiUrl/api/v1/admin/tickets/todo-overview" -Headers $headers -TimeoutSec 60).data
-    Write-Host ("  待办：待审核 {0} / 退回 {1} / 超时 {2} / 督办 {3} / 待确认 {4}" -f `
-        $todo.pendingReview, $todo.returned, $todo.overdue, $todo.urged, $todo.waitingConfirm) -ForegroundColor Green
+    Write-Host ("  待办：待审核 {0} / 退回 {1} / 超时 {2} / 督办 {3} / 待确认 {4} / 待料 {5}（未确认 {6}）" -f `
+        $todo.pendingReview, $todo.returned, $todo.overdue, $todo.urged, $todo.waitingConfirm, `
+        $todo.waitingMaterial, $todo.materialUnacked) -ForegroundColor Green
 
     $token = (Invoke-RestMethod -Uri "$ApiUrl/api/v1/admin/ai/token-usage" -Headers $headers -TimeoutSec 60).data
     Write-Host ("  AI token：今日已用 {0} / 预算 {1}（降级 {2} 次，当前 {3}）" -f `
@@ -127,7 +128,9 @@ Write-Host ''
 Write-Host '================ 演示入口 ================' -ForegroundColor Green
 Write-Host ("  前端界面：{0}    （浏览器打开，推荐 Chrome）" -f $WebUrl)
 Write-Host ("  接口文档：{0}/doc.html （Knife4j）" -f $ApiUrl)
-Write-Host '  账号：admin01 / worker01 / student01，密码均为 123456（另有 admin02、worker02、student02~04）'
+Write-Host '  账号（密码均为 123456）：'
+Write-Host '    admin00 一级管理员（基础数据 + 学生/老师档案）   admin01/admin02 二级管理员（工单/派单）'
+Write-Host '    worker01~worker05 维修员（李/赵/周/孙/郑师傅）    student01~student04 学生'
 Write-Host '  演示链路与话术见 doc/14_演示准备与答辩Runbook.md'
 Write-Host ''
 Write-Host '提示：演示时先做一次「学生提交带图报修 → 等待 20~30 秒 AI 预分析」，' -ForegroundColor DarkYellow

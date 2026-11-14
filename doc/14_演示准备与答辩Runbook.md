@@ -20,13 +20,22 @@ pwsh tools/start-demo.ps1 -Stop      # 演示结束后停后端与前端（容�
 | 接口文档（Knife4j） | http://127.0.0.1:8999/doc.html |
 | Milvus / MySQL / RustFS | 19530 / 3306 / 9990（Docker 容器，已设 `--restart unless-stopped`） |
 
-账号（密码均 `123456`）：`admin01`（管理员）、`admin02`（值班管理员）、`worker01`/`worker02`/`worker03`（维修员）、`student01`~`student04`（学生）。
+账号（密码均 `123456`）：
+
+| 账号 | 角色 | 登录后落地 |
+| --- | --- | --- |
+| `admin00` | 一级管理员 | 基础数据（分类/地点/维修员/公告/**学生老师档案**） |
+| `admin01`、`admin02` | 二级管理员 | 管理首页（工单审核、派单、督办、知识库、大屏） |
+| `worker01`~`worker05` | 维修员 | 今日任务工作台 |
+| `student01`~`student04` | 学生 | 我要报修 |
+
+> 两级管理员权限互斥：`admin00` 打开工单管理会提示无权限，`admin01` 看不到基础数据与学生档案。演示时可作为「职责分离」的讲解点。
 
 ## 2. 演示前 5 分钟检查清单
 
 - [ ] `pwsh tools/start-demo.ps1 -CheckOnly` → 端口全 OK、知识库 `14 文档 / 191 切片 / 失败 0`、检索配置 `hybrid=True 重排=True`
 - [ ] 浏览器打开 5173 能登录（建议 Chrome，提前登录一次避免现场输密码）
-- [ ] 待办中心有数据：实测「待审核 8 / 退回 1 / 超时 11 / 督办 3 / 待确认 2」
+- [ ] 待办中心有数据：实测「待审核 10 / 退回 1 / 超时 34 / 督办 2 / 待确认 5 / 待料 2（未确认 1）」
 - [ ] AI 可用性：管理端「AI 运行监控」卡片显示当日 token 用量且当前级别为 `NORMAL`
 - [ ] 演示用图片准备好（真实 jpg/png，**不要用改名的 txt**，否则会被文件类型校验拒绝）
 - [ ] 关闭其它占资源的程序（本机 Docker + MySQL + Milvus + 前后端约 1.5–2GB 内存）
@@ -134,23 +143,29 @@ Select-String -Path CampusRepairApi\target\demo-api.log -Pattern 'rag rerank app
 & 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' --host=127.0.0.1 --port=3306 --user=root --password=1829002 --default-character-set=utf8mb4 --table campus_repair --execute="SELECT status, COUNT(*) FROM repair_ticket WHERE created_at >= CURDATE() GROUP BY status;"
 ```
 
-## 7. 演示数据现状（2026-09-11 实测）
+## 7. 演示数据现状（本轮重播后实测）
 
-**33 条工单**，覆盖 7 种状态 / 5 个分类 / 9 个地点 / 4 名学生 / 3 名维修员，提交时间铺开在近 15 天（08-22 ~ 09-11），列表每页 10 条共 4 页（可现场演示翻页）。
+**40 条工单**，覆盖 8 种状态 / 5 个分类 / 16 个地点 / 4 名学生 / 5 名维修员，提交时间铺开在 2026-10-26 ~ 2026-11-15（今日 7 条），列表每页 10 条共 4 页（可现场演示翻页与排序切换）。
 
 | 状态 | 数量 | 高 | 中 | 低 |
 | --- | --- | --- | --- | --- |
 | 待审核 PENDING_REVIEW | 8 | — | — | 8 |
-| 处理中 PROCESSING | 8 | 2 | 2 | 4 |
-| 待接单 ASSIGNED | 7 | — | 5 | 2 |
+| 处理中 PROCESSING | 12 | 4 | 3 | 5 |
+| 待接单 ASSIGNED | 8 | — | 7 | 1 |
+| 待确认 WAITING_CONFIRM | 5 | 2 | 3 | — |
 | 已完成 COMPLETED | 4 | 1 | 1 | 2 |
-| 待确认 WAITING_CONFIRM | 4 | 2 | 2 | — |
+| 缺料待料 WAITING_MATERIAL | 1 | — | 1 | — |
 | 已驳回 REJECTED | 1 | — | — | 1 |
 | 已退回 RETURNED | 1 | — | 1 | — |
 
-配套数据：流转记录 89 条、AI 预分析成功 47 条、学生评价 4 条（均分 4.8）、**知识草稿 4 条**、报修图片 8 张、维修后结果图 2 张、督办 2 条。
+配套数据：流转记录 110 条、学生评价 4 条（均分 4.75）、**知识草稿 4 条**、报修图片 8 张、维修后结果图 2 张、督办 2 条。
 
-其余：知识库 14 篇文档 / 196 个切片全部同步 Milvus；公告 4 条（其中 2 条带有效期）；评测集 3 套（8 / 24 / 22 条）。
+> **AI 预分析本轮全部为 FAILED**：Ark 账户欠费（`AccountOverdueError`，`type: Forbidden`），
+> 每次调用都返回 402 语义的业务错误。系统按设计降级为规则兜底（`confidence=0.2`、无摘要与处置建议），
+> 因此这一轮的 `repair_ai_analysis` 有 42 条 FAILED、0 条 SUCCESS。续费后执行
+> `POST /api/v1/admin/tickets/{id}/ai/analysis` 即可逐条补齐，或直接重跑 `pwsh tools/seed-demo-data.ps1 -ResetImages`。
+
+其余：知识库 14 篇文档 / 196 个切片（194 个已同步 Milvus，另 2 个属已删除文档的孤儿切片，状态接口不计入待同步）；公告 4 条（2 条带有效期）；评测集 3 套（8 / 24 / 22 条）；学生/老师档案 12 条；维修地点 23 个（含宿舍 A/B/C 三区共 9 栋、校园公共区域）。
 
 ### 7.1 演示数据的重建方式
 
