@@ -12,6 +12,10 @@ export const useAuthStore = defineStore('auth', () => {
   const displayName = ref('未登录')
 
   const defaultRoute = computed(() => {
+    // 一级管理员只负责用户档案与基础数据，登录后直接进基础数据页
+    if (role.value === 'SUPER_ADMIN') {
+      return '/admin/base-data'
+    }
     if (role.value === 'ADMIN') {
       return '/admin/dashboard'
     }

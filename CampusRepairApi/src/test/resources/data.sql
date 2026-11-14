@@ -6,7 +6,13 @@ VALUES
   (10004, 'student02', '{noop}123456', '王同学', '13800000004', 'STUDENT', 1, 0),
   (10005, 'worker02', '{noop}123456', '赵师傅', '13800000005', 'WORKER', 1, 0),
   (10006, 'worker03', '{noop}123456', '孙师傅', '13800000006', 'WORKER', 1, 0),
-  (10007, 'worker04', '{noop}123456', '周师傅', '13800000007', 'WORKER', 1, 0);
+  (10007, 'worker04', '{noop}123456', '周师傅', '13800000007', 'WORKER', 1, 0),
+  (10008, 'admin00', '{noop}123456', '一级管理员', '13800000008', 'SUPER_ADMIN', 1, 0);
+
+INSERT INTO repair_user_profile (id, profile_no, profile_type, real_name, phone, college, dorm_building, enabled, remark, deleted)
+VALUES
+  (50001, '2023010101', 'STUDENT', '张同学', '13800000001', '计算机学院-软件2301', '学生宿舍A区2栋', 1, '测试档案', 0),
+  (50002, 'T2019007', 'TEACHER', '刘老师', '13800000011', '计算机学院', NULL, 1, NULL, 0);
 
 INSERT INTO repair_category (id, name, sort_order, enabled, deleted)
 VALUES

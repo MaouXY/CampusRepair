@@ -25,7 +25,7 @@ public class AdminAiTokenController {
     @GetMapping
     public ApiResponse<AiTokenUsageResponse> tokenUsage() {
         CurrentUser currentUser = CurrentUserProvider.require();
-        if (currentUser.getRole() != UserRole.ADMIN) {
+        if (!currentUser.getRole().isAdmin()) {
             log.warn("ai token usage role denied, scenario=admin-ai-token-usage, userId={}, roleCode={}",
                     currentUser.getId(), currentUser.getRoleCode());
             throw new BusinessException(ErrorCode.FORBIDDEN);

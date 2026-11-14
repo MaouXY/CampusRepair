@@ -268,7 +268,7 @@ public class ManagementService {
 
     private CurrentUser requireAdmin(String scenario) {
         CurrentUser currentUser = CurrentUserProvider.require();
-        if (currentUser.getRole() != UserRole.ADMIN) {
+        if (currentUser.getRole() != UserRole.SUPER_ADMIN) {
             log.warn("management role denied, scenario={}, userId={}, roleCode={}",
                     scenario, currentUser.getId(), currentUser.getRoleCode());
             throw new BusinessException(ErrorCode.FORBIDDEN);
@@ -328,7 +328,7 @@ public class ManagementService {
     }
 
     private void validateNotice(NoticeRequest request, String scenario) {
-        if (!List.of("ALL", UserRole.STUDENT.name(), UserRole.WORKER.name(), UserRole.ADMIN.name()).contains(request.targetRole())) {
+        if (!List.of("ALL", UserRole.STUDENT.name(), UserRole.WORKER.name(), UserRole.ADMIN.name(), UserRole.SUPER_ADMIN.name()).contains(request.targetRole())) {
             log.warn("management data invalid, scenario={}, targetRole={}", scenario, request.targetRole());
             throw new BusinessException(ErrorCode.MANAGEMENT_DATA_INVALID);
         }

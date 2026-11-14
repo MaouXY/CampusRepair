@@ -17,7 +17,7 @@ const props = defineProps<{
       label: string
       path: string
       icon: Component
-      role: string
+      roles: string[]
     }>
   }>
 }>()
@@ -26,7 +26,7 @@ const visibleMenus = computed(() =>
   props.menus
     .map((group) => ({
       ...group,
-      items: group.items.filter((entry) => entry.role === props.role),
+      items: group.items.filter((entry) => entry.roles.includes(props.role)),
     }))
     .filter((group) => group.items.length > 0),
 )

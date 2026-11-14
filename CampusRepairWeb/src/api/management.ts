@@ -3,11 +3,14 @@ import type {
   AdminCategoryRequest,
   AdminLocation,
   AdminLocationRequest,
+  AdminUserProfile,
+  AdminUserProfileRequest,
   AdminWorker,
   AdminWorkerRequest,
   ManagementPage,
   Notice,
   NoticeRequest,
+  ProfileType,
 } from '@/types/management'
 
 import request from '@/utils/request'
@@ -91,4 +94,27 @@ export function deleteNoticeApi(id: string) {
 
 export function listPublishedNoticesApi() {
   return request.get<never, Notice[]>('/notices')
+}
+
+export interface UserProfileQuery extends PageQuery {
+  profileType?: ProfileType
+  keyword?: string
+}
+
+export function listAdminUserProfilesApi(params: UserProfileQuery) {
+  return request.get<never, ManagementPage<AdminUserProfile>>('/admin/user-profiles', {
+    params,
+  })
+}
+
+export function createAdminUserProfileApi(payload: AdminUserProfileRequest) {
+  return request.post<never, AdminUserProfile>('/admin/user-profiles', payload)
+}
+
+export function updateAdminUserProfileApi(id: string, payload: AdminUserProfileRequest) {
+  return request.put<never, AdminUserProfile>(`/admin/user-profiles/${id}`, payload)
+}
+
+export function deleteAdminUserProfileApi(id: string) {
+  return request.delete<never, null>(`/admin/user-profiles/${id}`)
 }

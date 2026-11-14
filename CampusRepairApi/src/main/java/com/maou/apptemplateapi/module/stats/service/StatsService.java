@@ -37,7 +37,7 @@ public class StatsService {
 
     public StatsOverviewResponse overview() {
         CurrentUser currentUser = CurrentUserProvider.require();
-        if (currentUser.getRole() != UserRole.ADMIN) {
+        if (!currentUser.getRole().isAdmin()) {
             log.warn("stats role denied, scenario=admin-stats-overview, userId={}, roleCode={}",
                     currentUser.getId(), currentUser.getRoleCode());
             throw new BusinessException(ErrorCode.FORBIDDEN);

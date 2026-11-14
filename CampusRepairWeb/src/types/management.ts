@@ -1,6 +1,33 @@
 import type { PageResult } from '@/types/ticket'
 
-export type NoticeTargetRole = 'ALL' | 'STUDENT' | 'WORKER' | 'ADMIN'
+export type NoticeTargetRole = 'ALL' | 'STUDENT' | 'WORKER' | 'ADMIN' | 'SUPER_ADMIN'
+
+export type ProfileType = 'STUDENT' | 'TEACHER'
+
+export interface AdminUserProfile {
+  id: string
+  profileNo: string
+  profileType: ProfileType
+  realName: string
+  phone: string | null
+  college: string | null
+  dormBuilding: string | null
+  enabled: number
+  remark: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminUserProfileRequest {
+  profileNo: string
+  profileType: ProfileType
+  realName: string
+  phone: string
+  college: string
+  dormBuilding: string
+  enabled: number
+  remark: string
+}
 
 export interface AdminCategory {
   id: string

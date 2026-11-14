@@ -402,7 +402,7 @@ public class AnalyticsService {
 
     private void requireAdmin(String scenario) {
         CurrentUser currentUser = CurrentUserProvider.require();
-        if (currentUser.getRole() != UserRole.ADMIN) {
+        if (!currentUser.getRole().isAdmin()) {
             log.warn("analytics role denied, scenario={}, userId={}, roleCode={}",
                     scenario, currentUser.getId(), currentUser.getRoleCode());
             throw new BusinessException(ErrorCode.FORBIDDEN);

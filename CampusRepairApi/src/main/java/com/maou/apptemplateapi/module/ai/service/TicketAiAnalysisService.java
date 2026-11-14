@@ -155,7 +155,7 @@ public class TicketAiAnalysisService {
 
     private CurrentUser requireAdmin(String scenario, Long ticketId) {
         CurrentUser currentUser = CurrentUserProvider.require();
-        if (currentUser.getRole() != UserRole.ADMIN) {
+        if (!currentUser.getRole().isAdmin()) {
             log.warn("ticket ai role denied, scenario={}, ticketId={}, userId={}, roleCode={}",
                     scenario, ticketId, currentUser.getId(), currentUser.getRoleCode());
             throw new BusinessException(ErrorCode.FORBIDDEN);

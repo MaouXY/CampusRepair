@@ -23,7 +23,8 @@ const appStore = useAppStore()
 const authStore = useAuthStore()
 
 const roleLabel = computed(() => {
-  if (authStore.role === 'ADMIN') return '管理员'
+  if (authStore.role === 'SUPER_ADMIN') return '一级管理员'
+  if (authStore.role === 'ADMIN') return '二级管理员'
   if (authStore.role === 'WORKER') return '维修员'
   return '学生'
 })
@@ -39,19 +40,19 @@ const menus = computed(() => [
         label: '我要报修',
         path: '/student/home',
         icon: HomeFilled,
-        role: 'STUDENT',
+        roles: ['STUDENT'],
       },
       {
         label: '我的工单',
         path: '/student/tickets',
         icon: List,
-        role: 'STUDENT',
+        roles: ['STUDENT'],
       },
       {
         label: '公告通知',
         path: '/student/notices',
         icon: Bell,
-        role: 'STUDENT',
+        roles: ['STUDENT'],
       },
     ],
   },
@@ -62,13 +63,13 @@ const menus = computed(() => [
         label: '今日任务',
         path: '/worker/workbench',
         icon: Tools,
-        role: 'WORKER',
+        roles: ['WORKER'],
       },
       {
         label: '维修工单',
         path: '/worker/tickets',
         icon: List,
-        role: 'WORKER',
+        roles: ['WORKER'],
       },
     ],
   },
@@ -79,31 +80,31 @@ const menus = computed(() => [
         label: '管理首页',
         path: '/admin/dashboard',
         icon: Setting,
-        role: 'ADMIN',
+        roles: ['ADMIN'],
       },
       {
         label: '工单管理',
         path: '/admin/tickets',
         icon: Document,
-        role: 'ADMIN',
+        roles: ['ADMIN'],
       },
       {
         label: '基础数据',
         path: '/admin/base-data',
         icon: Grid,
-        role: 'ADMIN',
+        roles: ['SUPER_ADMIN'],
       },
       {
         label: '维修知识库',
         path: '/admin/rag',
         icon: Notebook,
-        role: 'ADMIN',
+        roles: ['ADMIN'],
       },
       {
         label: '数据总览',
         path: '/screen/overview',
         icon: DataBoard,
-        role: 'ADMIN',
+        roles: ['ADMIN'],
       },
     ],
   },

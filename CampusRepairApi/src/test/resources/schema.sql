@@ -17,6 +17,7 @@ DROP TABLE IF EXISTS repair_ticket_flow;
 DROP TABLE IF EXISTS repair_ticket;
 DROP TABLE IF EXISTS repair_location;
 DROP TABLE IF EXISTS repair_category;
+DROP TABLE IF EXISTS repair_user_profile;
 DROP TABLE IF EXISTS user_account;
 
 CREATE TABLE user_account (
@@ -41,6 +42,22 @@ CREATE TABLE repair_category (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   deleted TINYINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE repair_user_profile (
+  id BIGINT PRIMARY KEY,
+  profile_no VARCHAR(32) NOT NULL,
+  profile_type VARCHAR(16) NOT NULL,
+  real_name VARCHAR(64) NOT NULL,
+  phone VARCHAR(32),
+  college VARCHAR(128),
+  dorm_building VARCHAR(64),
+  enabled TINYINT NOT NULL DEFAULT 1,
+  remark VARCHAR(255),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  CONSTRAINT uk_repair_user_profile_no UNIQUE (profile_no)
 );
 
 CREATE TABLE repair_location (

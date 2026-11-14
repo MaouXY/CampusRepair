@@ -354,7 +354,8 @@ public class TicketService {
 
     public void ensureTicketReadable(Long ticketId, CurrentUser currentUser) {
         RepairTicket ticket = getTicket(ticketId);
-        if (currentUser.getRole() == UserRole.ADMIN) {
+        // 一级、二级管理员都可读取工单附件；派单等写操作仍只允许二级管理员（见 requireRole 精确匹配）
+        if (currentUser.getRole().isAdmin()) {
             return;
         }
         if (currentUser.getRole() == UserRole.STUDENT && Objects.equals(ticket.getStudentId(), currentUser.getId())) {

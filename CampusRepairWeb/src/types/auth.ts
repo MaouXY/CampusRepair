@@ -1,4 +1,9 @@
-export type UserRole = 'STUDENT' | 'WORKER' | 'ADMIN'
+export type UserRole = 'STUDENT' | 'WORKER' | 'ADMIN' | 'SUPER_ADMIN'
+
+/** 管理员序列（一级/二级），用于菜单与路由的角色判断 */
+export function isAdminRole(role: string | null | undefined): boolean {
+  return role === 'ADMIN' || role === 'SUPER_ADMIN'
+}
 
 export interface LoginForm {
   username: string

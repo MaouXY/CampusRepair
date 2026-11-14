@@ -19,7 +19,8 @@ const form = reactive<LoginForm>({
 const demoAccounts = [
   { label: '学生账号', username: 'student01' },
   { label: '维修员账号', username: 'worker01' },
-  { label: '管理员账号', username: 'admin01' },
+  { label: '二级管理员', username: 'admin01' },
+  { label: '一级管理员', username: 'admin00' },
 ]
 
 function useDemoAccount(username: string) {

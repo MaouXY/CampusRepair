@@ -194,7 +194,7 @@ public class RagCorpusImportService {
 
     private CurrentUser requireAdmin(String scenario) {
         CurrentUser currentUser = CurrentUserProvider.require();
-        if (currentUser.getRole() != UserRole.ADMIN) {
+        if (!currentUser.getRole().isAdmin()) {
             log.warn("rag corpus role denied, scenario={}, userId={}, roleCode={}",
                     scenario, currentUser.getId(), currentUser.getRoleCode());
             throw new BusinessException(ErrorCode.FORBIDDEN);

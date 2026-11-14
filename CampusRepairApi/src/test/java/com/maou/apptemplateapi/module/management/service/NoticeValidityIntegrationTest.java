@@ -133,7 +133,8 @@ class NoticeValidityIntegrationTest {
     }
 
     private String adminToken() {
-        return token(10003L, "admin01", UserRole.ADMIN);
+        // 公告维护属基础数据，只有一级管理员（SUPER_ADMIN）可以操作
+        return token(10008L, "admin00", UserRole.SUPER_ADMIN);
     }
 
     private String token(Long userId, String subject, UserRole role) {
