@@ -129,6 +129,51 @@ class WorkerDispatchScoringServiceTest {
         assertThat(marked.stream().filter(candidate -> Boolean.TRUE.equals(candidate.aiRecommended()))).hasSize(1);
     }
 
+    @Test
+    void shouldScoreDutyAreaWhenWorkerCoversIt() {
+        // 水电维修 → 期望责任区含「宿舍区」，10005 的责任区正是宿舍区
+        DispatchCandidateResponse covered = candidatesOf(waterLeakTicket()).stream()
+                .filter(candidate -> candidate.workerId().equals(WATER_GROUP_WORKER_ID))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(covered.dutyAreaScore()).as("责任区命中应得 10 分").isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(covered.dutyAreas()).contains("宿舍区");
+        assertThat(covered.workTypes()).contains("水电");
+        assertThat(covered.ruleReason()).contains("责任区匹配");
+    }
+
+    @Test
+    void shouldNotScoreDutyAreaWhenWorkerDoesNotCoverIt() {
+        // 网络设备 → 期望责任区为教学区/实验实训区/图书馆，与 10005 的宿舍区不重合
+        RepairTicket ticket = new RepairTicket();
+        ticket.setId(90003L);
+        ticket.setCategoryId(20003L);
+        ticket.setDescription("教学楼网络交换机故障，整层断网。");
+
+        DispatchCandidateResponse uncovered = candidatesOf(ticket).stream()
+                .filter(candidate -> candidate.workerId().equals(WATER_GROUP_WORKER_ID))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(uncovered.dutyAreaScore()).as("责任区不重合应为 0 分").isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(uncovered.ruleReason()).contains("责任区未命中");
+    }
+
+    @Test
+    void shouldExposeWorkTypesAndDutyAreasOnEveryCandidate() {
+        List<DispatchCandidateResponse> candidates = scoringService.topCandidates(waterLeakTicket());
+
+        assertThat(candidates).allSatisfy(candidate -> {
+            assertThat(candidate.workTypes()).as("工种应随候选返回").isNotNull();
+            assertThat(candidate.dutyAreas()).as("责任区应随候选返回").isNotNull();
+        });
+    }
+
+    private List<DispatchCandidateResponse> candidatesOf(RepairTicket ticket) {
+        return scoringService.topCandidates(ticket);
+    }
+
     private RepairTicket waterLeakTicket() {
         RepairTicket ticket = new RepairTicket();
         ticket.setId(90001L);

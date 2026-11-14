@@ -25,6 +25,7 @@ import type {
   PageResult,
   TicketAssignRequest,
   TicketDetail,
+  TicketSort,
   TicketStatus,
   TicketSummary,
   WorkerOption,
@@ -107,12 +108,18 @@ const pageData = ref<PageResult<TicketSummary>>({
   total: 0,
 })
 
+const sortOptions = [
+  { label: '最早优先', value: 'oldest' },
+  { label: '最新优先', value: 'newest' },
+]
+
 const query = reactive<{
   page: number
   size: number
   status: TicketStatus | ''
   overdue?: boolean
   urged?: boolean
+  sort: TicketSort
 }>({
   page: 1,
   size: 10,
@@ -121,6 +128,7 @@ const query = reactive<{
     : (route.query.status as TicketStatus | undefined) || 'PENDING_REVIEW',
   overdue: route.query.overdue === 'true',
   urged: route.query.urged === 'true',
+  sort: 'oldest',
 })
 
 const assignForm = reactive<TicketAssignRequest>({
@@ -162,6 +170,11 @@ function handleFilterChange() {
   loadTickets()
 }
 
+function handleSortChange() {
+  query.page = 1
+  loadTickets()
+}
+
 function applyStatusFilter(status: TicketStatus | '') {
   query.status = status
   query.overdue = false
@@ -200,6 +213,12 @@ function applyAnalysisSuggestion(source: TicketAiAnalysis | null) {
 function workerSelectLabel(worker: WorkerOption) {
   const skills = worker.skillTags?.length ? worker.skillTags.join('、') : '未配技能'
   return `${worker.realName}（${worker.departmentName}，${worker.activeOrderCount}/${worker.maxActiveOrders}，${skills}）`
+}
+
+function workerScopeText(worker: WorkerOption) {
+  const workTypes = worker.workTypes?.length ? worker.workTypes.join('、') : '未分工种'
+  const dutyAreas = worker.dutyAreas?.length ? worker.dutyAreas.join('、') : '不限区域'
+  return `${workTypes} · ${dutyAreas}`
 }
 
 function candidateScoreText(value: number | null | undefined) {
@@ -323,14 +342,22 @@ async function handleUrge() {
         <p class="panel__eyebrow">后台管理</p>
         <h2>工单管理</h2>
       </div>
-      <el-select v-model="query.status" class="status-filter" @change="handleFilterChange">
-        <el-option
-          v-for="option in statusOptions"
-          :key="option.value"
-          :label="option.label"
-          :value="option.value"
+      <div class="heading-actions">
+        <el-segmented
+          v-model="query.sort"
+          :options="sortOptions"
+          size="small"
+          @change="handleSortChange"
         />
-      </el-select>
+        <el-select v-model="query.status" class="status-filter" @change="handleFilterChange">
+          <el-option
+            v-for="option in statusOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </div>
     </div>
 
     <div class="todo-grid compact">
@@ -487,9 +514,22 @@ async function handleUrge() {
               </el-table-column>
               <el-table-column prop="workerName" label="维修员" width="96" />
               <el-table-column prop="departmentName" label="部门" width="110" />
+              <el-table-column label="工种 / 责任区" min-width="180">
+                <template #default="{ row }">
+                  <div class="scope-line">
+                    <span>{{ row.workTypes?.length ? row.workTypes.join('、') : '未分工种' }}</span>
+                    <span class="muted-text">{{ row.dutyAreas?.length ? row.dutyAreas.join('、') : '不限区域' }}</span>
+                  </div>
+                </template>
+              </el-table-column>
               <el-table-column label="技能" min-width="150">
                 <template #default="{ row }">
                   <el-tag v-for="tag in row.skillTags" :key="tag" class="tag-gap" size="small">{{ tag }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="分类得分" width="96">
+                <template #default="{ row }">
+                  <span class="muted-text">部门 {{ candidateScoreText(row.departmentScore) }} · 责任区 {{ candidateScoreText(row.dutyAreaScore) }}</span>
                 </template>
               </el-table-column>
               <el-table-column label="负载" width="78">
@@ -534,7 +574,10 @@ async function handleUrge() {
                 :key="worker.id"
                 :label="workerSelectLabel(worker)"
                 :value="worker.id"
-              />
+              >
+                <span>{{ worker.realName }}（{{ worker.departmentName }}）</span>
+                <span class="option-hint">{{ workerScopeText(worker) }}</span>
+              </el-option>
             </el-select>
           </el-form-item>
           <el-form-item label="派单备注">

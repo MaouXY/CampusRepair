@@ -20,12 +20,12 @@ VALUES
   (30002, 30001, '一号教学楼-101', 11, 1, 0),
   (30003, NULL, '学生宿舍A区', 20, 1, 0);
 
-INSERT INTO worker_profile (worker_id, department_name, skill_tags, dispatch_enabled, max_active_orders, deleted)
+INSERT INTO worker_profile (worker_id, department_name, work_types, duty_areas, skill_tags, dispatch_enabled, max_active_orders, deleted)
 VALUES
-  (10002, '网络组', '["\u7f51\u7edc"]', 1, 1, 0),
-  (10005, '水电组', '["\u6c34\u7535","\u516c\u5171\u8bbe\u65bd"]', 1, 3, 0),
-  (10006, '水电组', '["\u6c34\u7535"]', 0, 3, 0),
-  (10007, '水电组', '["\u6c34\u7535"]', 1, 3, 0);
+  (10002, '网络组', '["\u7f51\u7edc\u8bbe\u5907"]', '["\u6559\u5b66\u533a","\u5b9e\u9a8c\u5b9e\u8bad\u533a"]', '["\u7f51\u7edc"]', 1, 1, 0),
+  (10005, '水电组', '["\u6c34\u7535"]', '["\u5bbf\u820d\u533a"]', '["\u6c34\u7535","\u516c\u5171\u8bbe\u65bd"]', 1, 3, 0),
+  (10006, '水电组', '["\u6c34\u7535"]', '["\u5bbf\u820d\u533a"]', '["\u6c34\u7535"]', 0, 3, 0),
+  (10007, '水电组', '["\u6c34\u7535"]', '["\u5bbf\u820d\u533a"]', '["\u6c34\u7535"]', 1, 3, 0);
 
 INSERT INTO repair_ticket (
   id, student_id, location_id, category_id, description, contact_phone, summary,

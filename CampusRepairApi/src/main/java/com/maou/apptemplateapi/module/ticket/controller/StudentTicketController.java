@@ -33,9 +33,10 @@ public class StudentTicketController {
     @GetMapping
     public ApiResponse<PageResult<TicketSummaryResponse>> list(
             @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "oldest") String sort,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "10") long size) {
-        return ApiResponse.success(ticketService.listStudentTickets(status, page, size));
+        return ApiResponse.success(ticketService.listStudentTickets(status, page, size, sort));
     }
 
     @GetMapping("/{ticketId}")

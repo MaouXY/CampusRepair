@@ -2,11 +2,14 @@ export interface DispatchCandidate {
   workerId: string
   workerName: string
   departmentName: string
+  workTypes: string[]
+  dutyAreas: string[]
   skillTags: string[]
   activeOrderCount: number
   maxActiveOrders: number
   skillScore: number
   departmentScore: number
+  dutyAreaScore: number
   workloadScore: number
   qualityScore: number
   penaltyScore: number

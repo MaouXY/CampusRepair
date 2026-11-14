@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { listStudentTicketsApi } from '@/api/ticket'
-import type { PageResult, TicketStatus, TicketSummary } from '@/types/ticket'
+import type { PageResult, TicketSort, TicketStatus, TicketSummary } from '@/types/ticket'
 import {
   formatDateTime,
   formatTicketStatus,
@@ -19,14 +19,21 @@ const pageData = ref<PageResult<TicketSummary>>({
   total: 0,
 })
 
+const sortOptions = [
+  { label: '最早优先', value: 'oldest' },
+  { label: '最新优先', value: 'newest' },
+]
+
 const query = reactive<{
   page: number
   size: number
   status: TicketStatus | ''
+  sort: TicketSort
 }>({
   page: 1,
   size: 10,
   status: '',
+  sort: 'oldest',
 })
 
 onMounted(loadTickets)
@@ -44,6 +51,11 @@ function handleFilterChange() {
   query.page = 1
   loadTickets()
 }
+
+function handleSortChange() {
+  query.page = 1
+  loadTickets()
+}
 </script>
 
 <template>
@@ -54,6 +66,12 @@ function handleFilterChange() {
         <h2>我的工单</h2>
       </div>
       <div class="section-actions">
+        <el-segmented
+          v-model="query.sort"
+          :options="sortOptions"
+          size="small"
+          @change="handleSortChange"
+        />
         <el-select v-model="query.status" class="status-filter" @change="handleFilterChange">
           <el-option
             v-for="option in statusOptions"

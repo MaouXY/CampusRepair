@@ -73,6 +73,8 @@ const workerForm = reactive<AdminWorkerRequest>({
   phone: '',
   enabled: 1,
   departmentName: '综合维修组',
+  workTypes: [],
+  dutyAreas: [],
   skillTags: [],
   dispatchEnabled: 1,
   maxActiveOrders: 5,
@@ -88,8 +90,10 @@ const noticeForm = reactive<NoticeRequest>({
 })
 
 const drawerTitle = computed(() => `${editingId.value ? '编辑' : '新增'}${tabLabel(activeTab.value)}`)
-const departmentOptions = ['水电组', '网络组', '空调照明组', '综合维修组']
-const skillOptions = ['水电', '网络', '门窗', '空调', '照明', '公共设施']
+const departmentOptions = ['水电组', '网络组', '空调照明组', '综合维修组', '电子设备组', '公共设施组']
+const workTypeOptions = ['水电', '门窗家具', '空调照明', '网络设备', '电子器械', '电教设备', '公共设施']
+const dutyAreaOptions = ['宿舍区', '教学区', '实验实训区', '图书馆', '公共区域']
+const skillOptions = ['水电', '网络', '门窗', '空调', '照明', '公共设施', '电教设备', '电子器械', '道路', '绿化']
 
 const currentRows = computed(() => {
   if (activeTab.value === 'categories') return categories.value
@@ -207,6 +211,8 @@ function resetForms() {
     phone: '',
     enabled: 1,
     departmentName: '综合维修组',
+    workTypes: [],
+    dutyAreas: [],
     skillTags: [],
     dispatchEnabled: 1,
     maxActiveOrders: 5,
@@ -255,6 +261,8 @@ function openEdit(row: AdminCategory | AdminLocation | AdminWorker | Notice) {
       phone: item.phone || '',
       enabled: item.enabled,
       departmentName: item.departmentName || '综合维修组',
+      workTypes: item.workTypes || [],
+      dutyAreas: item.dutyAreas || [],
       skillTags: item.skillTags || [],
       dispatchEnabled: item.dispatchEnabled ?? 1,
       maxActiveOrders: item.maxActiveOrders ?? 5,
@@ -367,6 +375,14 @@ loadCurrent()
           <el-table-column prop="username" label="账号" min-width="160" />
           <el-table-column prop="realName" label="姓名" min-width="140" />
           <el-table-column prop="departmentName" label="部门" min-width="130" />
+          <el-table-column label="工种 / 责任区" min-width="200">
+            <template #default="{ row }">
+              <div class="scope-line">
+                <span>{{ row.workTypes?.length ? row.workTypes.join('、') : '未分工种' }}</span>
+                <span class="muted-text">{{ row.dutyAreas?.length ? row.dutyAreas.join('、') : '不限区域' }}</span>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column label="技能" min-width="180">
             <template #default="{ row }">
               <el-tag v-for="tag in row.skillTags" :key="tag" class="tag-gap" size="small">{{ tag }}</el-tag>
@@ -492,8 +508,35 @@ loadCurrent()
               <el-option v-for="item in departmentOptions" :key="item" :label="item" :value="item" />
             </el-select>
           </el-form-item>
+          <el-form-item label="工种类别">
+            <el-select
+              v-model="workerForm.workTypes"
+              multiple
+              allow-create
+              filterable
+              collapse-tags
+              collapse-tags-tooltip
+              placeholder="留空表示未分工种"
+            >
+              <el-option v-for="item in workTypeOptions" :key="item" :label="item" :value="item" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="责任区">
+            <el-select
+              v-model="workerForm.dutyAreas"
+              multiple
+              allow-create
+              filterable
+              collapse-tags
+              collapse-tags-tooltip
+              placeholder="留空表示不限区域"
+            >
+              <el-option v-for="item in dutyAreaOptions" :key="item" :label="item" :value="item" />
+            </el-select>
+            <p class="field-hint">派单评分中「责任区匹配」占 10 分，命中任一责任区即得分。</p>
+          </el-form-item>
           <el-form-item label="技能标签">
-            <el-select v-model="workerForm.skillTags" multiple collapse-tags collapse-tags-tooltip>
+            <el-select v-model="workerForm.skillTags" multiple allow-create filterable collapse-tags collapse-tags-tooltip>
               <el-option v-for="item in skillOptions" :key="item" :label="item" :value="item" />
             </el-select>
           </el-form-item>

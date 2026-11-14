@@ -121,6 +121,8 @@ export interface WorkerOption {
   realName: string
   phone: string | null
   departmentName: string
+  workTypes: string[]
+  dutyAreas: string[]
   skillTags: string[]
   activeOrderCount: number
   maxActiveOrders: number

@@ -18,12 +18,15 @@ import type {
 
 import request from '@/utils/request'
 
+export type TicketSort = 'oldest' | 'newest'
+
 interface PageQuery {
   page: number
   size: number
   status?: TicketStatus | ''
   overdue?: boolean
   urged?: boolean
+  sort?: TicketSort
 }
 
 export function createStudentTicketApi(payload: TicketCreateRequest) {

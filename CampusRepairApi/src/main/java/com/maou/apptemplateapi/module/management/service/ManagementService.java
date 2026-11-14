@@ -368,6 +368,8 @@ public class ManagementService {
             profile.setWorkerId(workerId);
         }
         profile.setDepartmentName(StringUtils.hasText(request.departmentName()) ? request.departmentName() : DEFAULT_DEPARTMENT);
+        profile.setWorkTypes(writeSkillTags(request.workTypes(), scenario, workerId));
+        profile.setDutyAreas(writeSkillTags(request.dutyAreas(), scenario, workerId));
         profile.setSkillTags(writeSkillTags(request.skillTags(), scenario, workerId));
         profile.setDispatchEnabled(normalizeEnabled(request.dispatchEnabled()));
         profile.setMaxActiveOrders(normalizeMaxActiveOrders(request.maxActiveOrders()));
@@ -430,9 +432,13 @@ public class ManagementService {
 
     private AdminWorkerResponse toWorkerResponse(UserAccount worker, WorkerProfile profile) {
         List<String> skillTags = profile == null ? List.of() : readSkillTags(profile.getSkillTags(), "admin-worker-response", worker.getId());
+        List<String> workTypes = profile == null ? List.of() : readSkillTags(profile.getWorkTypes(), "admin-worker-response", worker.getId());
+        List<String> dutyAreas = profile == null ? List.of() : readSkillTags(profile.getDutyAreas(), "admin-worker-response", worker.getId());
         return new AdminWorkerResponse(worker.getId(), worker.getUsername(), worker.getRealName(), worker.getPhone(),
                 worker.getEnabled(),
                 profile == null ? DEFAULT_DEPARTMENT : profile.getDepartmentName(),
+                workTypes,
+                dutyAreas,
                 skillTags,
                 profile == null ? 1 : profile.getDispatchEnabled(),
                 profile == null ? DEFAULT_MAX_ACTIVE_ORDERS : profile.getMaxActiveOrders(),

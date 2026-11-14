@@ -3,7 +3,13 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getWorkerTodayOverviewApi, listWorkerTicketsApi } from '@/api/ticket'
-import type { PageResult, TicketStatus, TicketSummary, WorkerTodayOverview } from '@/types/ticket'
+import type {
+  PageResult,
+  TicketSort,
+  TicketStatus,
+  TicketSummary,
+  WorkerTodayOverview,
+} from '@/types/ticket'
 import {
   formatDateTime,
   formatTicketPriority,
@@ -22,16 +28,23 @@ const pageData = ref<PageResult<TicketSummary>>({
   total: 0,
 })
 
+const sortOptions = [
+  { label: '最早优先', value: 'oldest' },
+  { label: '最新优先', value: 'newest' },
+]
+
 const query = reactive<{
   page: number
   size: number
   status: TicketStatus | ''
   overdue?: boolean
+  sort: TicketSort
 }>({
   page: 1,
   size: 10,
   status: (route.query.status as TicketStatus | undefined) || '',
   overdue: route.query.overdue === 'true',
+  sort: 'oldest',
 })
 
 onMounted(loadTickets)
@@ -53,6 +66,11 @@ async function loadTickets() {
 function handleFilterChange() {
   query.page = 1
   query.overdue = false
+  loadTickets()
+}
+
+function handleSortChange() {
+  query.page = 1
   loadTickets()
 }
 
@@ -78,14 +96,22 @@ function applyOverdueFilter() {
         <p class="panel__eyebrow">维修工作台</p>
         <h2>维修工单</h2>
       </div>
-      <el-select v-model="query.status" class="status-filter" placeholder="全部状态" @change="handleFilterChange">
-        <el-option
-          v-for="option in statusOptions"
-          :key="option.value"
-          :label="option.label"
-          :value="option.value"
+      <div class="heading-actions">
+        <el-segmented
+          v-model="query.sort"
+          :options="sortOptions"
+          size="small"
+          @change="handleSortChange"
         />
-      </el-select>
+        <el-select v-model="query.status" class="status-filter" placeholder="全部状态" @change="handleFilterChange">
+          <el-option
+            v-for="option in statusOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </div>
     </div>
 
     <div class="todo-grid compact">

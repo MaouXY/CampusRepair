@@ -10,6 +10,8 @@ public record AdminWorkerResponse(
         String phone,
         Integer enabled,
         String departmentName,
+        List<String> workTypes,
+        List<String> dutyAreas,
         List<String> skillTags,
         Integer dispatchEnabled,
         Integer maxActiveOrders,

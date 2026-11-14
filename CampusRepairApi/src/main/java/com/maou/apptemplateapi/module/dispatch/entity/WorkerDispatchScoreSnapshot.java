@@ -18,11 +18,14 @@ public class WorkerDispatchScoreSnapshot {
     private Long workerId;
     private String workerName;
     private String departmentName;
+    private String workTypes;
+    private String dutyAreas;
     private String skillTags;
     private Integer activeOrderCount;
     private Integer maxActiveOrders;
     private BigDecimal skillScore;
     private BigDecimal departmentScore;
+    private BigDecimal dutyAreaScore;
     private BigDecimal workloadScore;
     private BigDecimal qualityScore;
     private BigDecimal penaltyScore;

@@ -34,9 +34,10 @@ public class AdminTicketController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Boolean overdue,
             @RequestParam(required = false) Boolean urged,
+            @RequestParam(defaultValue = "oldest") String sort,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "10") long size) {
-        return ApiResponse.success(ticketService.listAdminTickets(status, overdue, urged, page, size));
+        return ApiResponse.success(ticketService.listAdminTickets(status, overdue, urged, page, size, sort));
     }
 
     @GetMapping("/tickets/todo-overview")

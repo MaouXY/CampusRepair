@@ -77,6 +77,9 @@ public class TicketService {
     private static final String BIZ_TICKET_REPORT = "TICKET_REPORT_IMAGE";
     private static final String DEFAULT_WORKER_DEPARTMENT = "综合维修组";
     private static final int DEFAULT_MAX_ACTIVE_ORDERS = 5;
+    /** 排序口径：oldest=报修时间最早优先（业务默认），newest=最新优先 */
+    private static final String SORT_NEWEST = "newest";
+    private static final String SORT_OLDEST = "oldest";
 
     private final RepairTicketMapper ticketMapper;
     private final RepairTicketFlowMapper flowMapper;
@@ -123,10 +126,10 @@ public class TicketService {
         return detailForStudent(ticket.getId());
     }
 
-    public PageResult<TicketSummaryResponse> listStudentTickets(String status, long page, long size) {
+    public PageResult<TicketSummaryResponse> listStudentTickets(String status, long page, long size, String sort) {
         CurrentUser currentUser = requireRole(UserRole.STUDENT, "student-list-ticket", null);
         return pageTickets(new LambdaQueryWrapper<RepairTicket>()
-                .eq(RepairTicket::getStudentId, currentUser.getId()), status, page, size);
+                .eq(RepairTicket::getStudentId, currentUser.getId()), status, page, size, sort);
     }
 
     public TicketDetailResponse detailForStudent(Long ticketId) {
@@ -215,9 +218,10 @@ public class TicketService {
         return toDetail(getTicket(ticketId));
     }
 
-    public PageResult<TicketSummaryResponse> listAdminTickets(String status, Boolean overdue, Boolean urged, long page, long size) {
+    public PageResult<TicketSummaryResponse> listAdminTickets(String status, Boolean overdue, Boolean urged,
+                                                              long page, long size, String sort) {
         requireRole(UserRole.ADMIN, "admin-list-ticket", null);
-        return pageTickets(applyQualityFilters(new LambdaQueryWrapper<>(), overdue, urged), status, page, size);
+        return pageTickets(applyQualityFilters(new LambdaQueryWrapper<>(), overdue, urged), status, page, size, sort);
     }
 
     public AdminTodoOverviewResponse adminTodoOverview() {
@@ -235,7 +239,7 @@ public class TicketService {
                 .lt(RepairTicket::getSlaDeadlineAt, now));
         Long urged = countTickets(activeTicketWrapper()
                 .isNotNull(RepairTicket::getUrgedAt));
-        PageResult<TicketSummaryResponse> latest = pageTickets(new LambdaQueryWrapper<>(), null, 1, 5);
+        PageResult<TicketSummaryResponse> latest = pageTickets(new LambdaQueryWrapper<>(), null, 1, 5, SORT_NEWEST);
         return new AdminTodoOverviewResponse(pendingReview, returned, overdue, urged, waitingConfirm, latest.getItems());
     }
 
@@ -357,10 +361,11 @@ public class TicketService {
         throw new BusinessException(ErrorCode.TICKET_ACCESS_DENIED);
     }
 
-    public PageResult<TicketSummaryResponse> listWorkerTickets(String status, Boolean overdue, long page, long size) {
+    public PageResult<TicketSummaryResponse> listWorkerTickets(String status, Boolean overdue, long page, long size,
+                                                               String sort) {
         CurrentUser currentUser = requireRole(UserRole.WORKER, "worker-list-ticket", null);
         return pageTickets(applyQualityFilters(new LambdaQueryWrapper<RepairTicket>()
-                .eq(RepairTicket::getAssignedWorkerId, currentUser.getId()), overdue, null), status, page, size);
+                .eq(RepairTicket::getAssignedWorkerId, currentUser.getId()), overdue, null), status, page, size, sort);
     }
 
     public WorkerTodayOverviewResponse workerTodayOverview() {
@@ -433,12 +438,25 @@ public class TicketService {
     }
 
     private PageResult<TicketSummaryResponse> pageTickets(LambdaQueryWrapper<RepairTicket> wrapper, String status, long page, long size) {
+        return pageTickets(wrapper, status, page, size, SORT_NEWEST);
+    }
+
+    /**
+     * 分页查询工单。
+     * sort=oldest 表示报修时间最早的排最上面（业务默认），newest 表示最新优先；
+     * 其它取值按 oldest 处理，避免前端传错参数导致列表顺序不可预期。
+     */
+    private PageResult<TicketSummaryResponse> pageTickets(LambdaQueryWrapper<RepairTicket> wrapper, String status,
+                                                         long page, long size, String sort) {
         if (StringUtils.hasText(status)) {
             wrapper.eq(RepairTicket::getStatus, parseStatus(status, "ticket-list").name());
         }
-        wrapper.eq(RepairTicket::getDeleted, 0)
-                .orderByDesc(RepairTicket::getCreatedAt)
-                .orderByDesc(RepairTicket::getId);
+        wrapper.eq(RepairTicket::getDeleted, 0);
+        if (SORT_NEWEST.equalsIgnoreCase(sort == null ? "" : sort.trim())) {
+            wrapper.orderByDesc(RepairTicket::getCreatedAt).orderByDesc(RepairTicket::getId);
+        } else {
+            wrapper.orderByAsc(RepairTicket::getCreatedAt).orderByAsc(RepairTicket::getId);
+        }
         Page<RepairTicket> result = ticketMapper.selectPage(new Page<>(Math.max(page, 1), Math.max(size, 1)), wrapper);
         List<TicketSummaryResponse> items = enrichSummary(result.getRecords());
         return PageResult.of(items, result.getCurrent(), result.getSize(), result.getTotal());
@@ -772,12 +790,14 @@ public class TicketService {
 
     private WorkerOptionResponse toWorkerOption(UserAccount worker, WorkerProfile profile) {
         String department = profile == null ? DEFAULT_WORKER_DEPARTMENT : profile.getDepartmentName();
+        List<String> workTypes = profile == null ? List.of() : readJsonArray(profile.getWorkTypes(), "admin-worker-options", null);
+        List<String> dutyAreas = profile == null ? List.of() : readJsonArray(profile.getDutyAreas(), "admin-worker-options", null);
         List<String> skillTags = profile == null ? List.of() : readJsonArray(profile.getSkillTags(), "admin-worker-options", null);
         Integer maxActiveOrders = profile == null || profile.getMaxActiveOrders() == null
                 ? DEFAULT_MAX_ACTIVE_ORDERS
                 : profile.getMaxActiveOrders();
         return new WorkerOptionResponse(worker.getId(), worker.getUsername(), worker.getRealName(), worker.getPhone(),
-                department, skillTags, activeOrderCount(worker.getId()), maxActiveOrders);
+                department, workTypes, dutyAreas, skillTags, activeOrderCount(worker.getId()), maxActiveOrders);
     }
 
     private Integer activeOrderCount(Long workerId) {

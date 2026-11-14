@@ -29,9 +29,10 @@ public class WorkerTicketController {
     public ApiResponse<PageResult<TicketSummaryResponse>> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Boolean overdue,
+            @RequestParam(defaultValue = "oldest") String sort,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "10") long size) {
-        return ApiResponse.success(ticketService.listWorkerTickets(status, overdue, page, size));
+        return ApiResponse.success(ticketService.listWorkerTickets(status, overdue, page, size, sort));
     }
 
     @GetMapping("/today-overview")

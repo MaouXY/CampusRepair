@@ -41,6 +41,8 @@ export interface AdminWorker {
   phone: string | null
   enabled: number
   departmentName: string
+  workTypes: string[]
+  dutyAreas: string[]
   skillTags: string[]
   dispatchEnabled: number
   maxActiveOrders: number
@@ -55,6 +57,8 @@ export interface AdminWorkerRequest {
   phone?: string
   enabled: number
   departmentName: string
+  workTypes: string[]
+  dutyAreas: string[]
   skillTags: string[]
   dispatchEnabled: number
   maxActiveOrders: number

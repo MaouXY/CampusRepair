@@ -527,6 +527,39 @@ select {
   gap: 12px;
 }
 
+/* 列表页标题右侧：排序切换 + 状态筛选 */
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* 派单候选表：工种 / 责任区两行紧凑展示 */
+.scope-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* 下拉选项右侧的补充说明（工种 · 责任区） */
+.option-hint {
+  float: right;
+  margin-left: 16px;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+/* 表单字段下方的口径说明 */
+.field-hint {
+  margin: 4px 0 0;
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .status-filter {
   width: 160px;
 }

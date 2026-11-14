@@ -46,11 +46,20 @@ public class WorkerDispatchScoringService {
 
     private static final int TOP_SIZE = 3;
     private static final BigDecimal MAX_SKILL_SCORE = BigDecimal.valueOf(40);
-    private static final BigDecimal MAX_DEPARTMENT_SCORE = BigDecimal.valueOf(20);
+    private static final BigDecimal MAX_DEPARTMENT_SCORE = BigDecimal.valueOf(10);
+    private static final BigDecimal MAX_DUTY_AREA_SCORE = BigDecimal.valueOf(10);
     private static final BigDecimal MAX_WORKLOAD_SCORE = BigDecimal.valueOf(20);
     private static final BigDecimal MAX_QUALITY_SCORE = BigDecimal.valueOf(20);
     private static final BigDecimal MAX_PENALTY_SCORE = BigDecimal.valueOf(15);
     private static final int DEFAULT_MAX_ACTIVE_ORDERS = 5;
+    /** 报修分类 → 期望责任区，用于"责任区匹配"打分（可多值，命中其一即算匹配） */
+    private static final Map<String, List<String>> CATEGORY_DUTY_AREAS = Map.of(
+            "水电维修", List.of("宿舍区", "教学区", "实验实训区", "图书馆"),
+            "网络设备", List.of("教学区", "实验实训区", "图书馆"),
+            "空调照明", List.of("教学区", "图书馆", "宿舍区"),
+            "门窗家具", List.of("宿舍区", "教学区", "图书馆", "实验实训区"),
+            "公共设施", List.of("公共区域", "宿舍区", "教学区", "图书馆")
+    );
     private static final Map<String, String> CATEGORY_DEPARTMENT = Map.of(
             "水电维修", "水电组",
             "网络设备", "网络组",
@@ -84,13 +93,15 @@ public class WorkerDispatchScoringService {
         String categoryName = category == null ? null : category.getName();
         List<String> requiredSkills = requiredSkills(categoryName, ticket.getDescription());
         String expectedDepartment = expectedDepartment(categoryName, requiredSkills);
+        List<String> expectedDutyAreas = CATEGORY_DUTY_AREAS.getOrDefault(categoryName, List.of());
         return new DispatchPlan(categoryName, requiredSkills, expectedDepartment,
-                rankCandidates(ticket, requiredSkills, expectedDepartment));
+                rankCandidates(ticket, requiredSkills, expectedDepartment, expectedDutyAreas));
     }
 
     private List<DispatchCandidateResponse> rankCandidates(RepairTicket ticket,
                                                            List<String> requiredSkills,
-                                                           String expectedDepartment) {
+                                                           String expectedDepartment,
+                                                           List<String> expectedDutyAreas) {
         List<UserAccount> workers = userAccountMapper.selectList(new LambdaQueryWrapper<UserAccount>()
                 .eq(UserAccount::getRoleCode, UserRole.WORKER.name())
                 .eq(UserAccount::getEnabled, 1)
@@ -102,7 +113,8 @@ public class WorkerDispatchScoringService {
                 .collect(Collectors.toMap(WorkerProfile::getWorkerId, Function.identity(), (left, right) -> left));
 
         return workers.stream()
-                .map(worker -> score(worker, profiles.get(worker.getId()), ticket, requiredSkills, expectedDepartment))
+                .map(worker -> score(worker, profiles.get(worker.getId()), ticket, requiredSkills,
+                        expectedDepartment, expectedDutyAreas))
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparing(DispatchCandidateResponse::totalScore).reversed()
                         .thenComparing(DispatchCandidateResponse::activeOrderCount)
@@ -124,11 +136,14 @@ public class WorkerDispatchScoringService {
                         snapshot.getWorkerId(),
                         snapshot.getWorkerName(),
                         snapshot.getDepartmentName(),
+                        readSkillTags(snapshot.getWorkTypes(), snapshot.getWorkerId()),
+                        readSkillTags(snapshot.getDutyAreas(), snapshot.getWorkerId()),
                         readSkillTags(snapshot.getSkillTags(), snapshot.getWorkerId()),
                         snapshot.getActiveOrderCount(),
                         snapshot.getMaxActiveOrders(),
                         snapshot.getSkillScore(),
                         snapshot.getDepartmentScore(),
+                        snapshot.getDutyAreaScore() == null ? BigDecimal.ZERO : snapshot.getDutyAreaScore(),
                         snapshot.getWorkloadScore(),
                         snapshot.getQualityScore(),
                         snapshot.getPenaltyScore(),
@@ -176,10 +191,11 @@ public class WorkerDispatchScoringService {
         Long target = recommendedWorkerId == null ? candidates.get(0).workerId() : recommendedWorkerId;
         return candidates.stream()
                 .map(candidate -> new DispatchCandidateResponse(candidate.workerId(), candidate.workerName(),
-                        candidate.departmentName(), candidate.skillTags(), candidate.activeOrderCount(),
-                        candidate.maxActiveOrders(), candidate.skillScore(), candidate.departmentScore(),
-                        candidate.workloadScore(), candidate.qualityScore(), candidate.penaltyScore(),
-                        candidate.totalScore(), candidate.ruleReason(), Objects.equals(candidate.workerId(), target)))
+                        candidate.departmentName(), candidate.workTypes(), candidate.dutyAreas(), candidate.skillTags(),
+                        candidate.activeOrderCount(), candidate.maxActiveOrders(), candidate.skillScore(),
+                        candidate.departmentScore(), candidate.dutyAreaScore(), candidate.workloadScore(),
+                        candidate.qualityScore(), candidate.penaltyScore(), candidate.totalScore(),
+                        candidate.ruleReason(), Objects.equals(candidate.workerId(), target)))
                 .toList();
     }
 
@@ -199,11 +215,14 @@ public class WorkerDispatchScoringService {
             snapshot.setWorkerId(candidate.workerId());
             snapshot.setWorkerName(candidate.workerName());
             snapshot.setDepartmentName(candidate.departmentName());
+            snapshot.setWorkTypes(writeJson(candidate.workTypes(), "dispatch-score-snapshot", ticketId, candidate.workerId()));
+            snapshot.setDutyAreas(writeJson(candidate.dutyAreas(), "dispatch-score-snapshot", ticketId, candidate.workerId()));
             snapshot.setSkillTags(writeJson(candidate.skillTags(), "dispatch-score-snapshot", ticketId, candidate.workerId()));
             snapshot.setActiveOrderCount(candidate.activeOrderCount());
             snapshot.setMaxActiveOrders(candidate.maxActiveOrders());
             snapshot.setSkillScore(candidate.skillScore());
             snapshot.setDepartmentScore(candidate.departmentScore());
+            snapshot.setDutyAreaScore(candidate.dutyAreaScore());
             snapshot.setWorkloadScore(candidate.workloadScore());
             snapshot.setQualityScore(candidate.qualityScore());
             snapshot.setPenaltyScore(candidate.penaltyScore());
@@ -218,12 +237,15 @@ public class WorkerDispatchScoringService {
                                             WorkerProfile profile,
                                             RepairTicket ticket,
                                             List<String> requiredSkills,
-                                            String expectedDepartment) {
+                                            String expectedDepartment,
+                                            List<String> expectedDutyAreas) {
         if (profile != null && profile.getDispatchEnabled() != null && profile.getDispatchEnabled() != 1) {
             return null;
         }
         String department = profile == null ? "综合维修组" : profile.getDepartmentName();
         List<String> skills = profile == null ? List.of() : readSkillTags(profile.getSkillTags(), worker.getId());
+        List<String> workTypes = profile == null ? List.of() : readSkillTags(profile.getWorkTypes(), worker.getId());
+        List<String> dutyAreas = profile == null ? List.of() : readSkillTags(profile.getDutyAreas(), worker.getId());
         int maxActiveOrders = profile == null || profile.getMaxActiveOrders() == null || profile.getMaxActiveOrders() <= 0
                 ? DEFAULT_MAX_ACTIVE_ORDERS
                 : profile.getMaxActiveOrders();
@@ -232,19 +254,37 @@ public class WorkerDispatchScoringService {
         BigDecimal departmentScore = StringUtils.hasText(expectedDepartment) && expectedDepartment.equals(department)
                 ? MAX_DEPARTMENT_SCORE
                 : BigDecimal.ZERO;
+        BigDecimal dutyAreaScore = dutyAreaScore(dutyAreas, expectedDutyAreas);
         BigDecimal workloadScore = workloadScore(activeOrders, maxActiveOrders);
         BigDecimal qualityScore = qualityScore(worker.getId());
         BigDecimal penaltyScore = penaltyScore(worker.getId());
-        BigDecimal total = skillScore.add(departmentScore).add(workloadScore).add(qualityScore).subtract(penaltyScore);
+        BigDecimal total = skillScore.add(departmentScore).add(dutyAreaScore).add(workloadScore)
+                .add(qualityScore).subtract(penaltyScore);
         if (total.compareTo(BigDecimal.ZERO) < 0) {
             total = BigDecimal.ZERO;
         }
-        String reason = "技能匹配%s，部门%s，当前活跃工单%d/%d，历史质量分%s，返工/退回扣分%s"
-                .formatted(skillScore, departmentScore.compareTo(BigDecimal.ZERO) > 0 ? "匹配" : "未命中",
+        String reason = "技能匹配%s，部门%s，责任区%s，当前活跃工单%d/%d，历史质量分%s，返工/退回扣分%s"
+                .formatted(skillScore,
+                        departmentScore.compareTo(BigDecimal.ZERO) > 0 ? "匹配" : "未命中",
+                        dutyAreaScore.compareTo(BigDecimal.ZERO) > 0 ? "匹配" : "未命中",
                         activeOrders, maxActiveOrders, qualityScore, penaltyScore);
-        return new DispatchCandidateResponse(worker.getId(), worker.getRealName(), department, skills, activeOrders,
-                maxActiveOrders, scale(skillScore), scale(departmentScore), scale(workloadScore), scale(qualityScore),
-                scale(penaltyScore), scale(total), reason, false);
+        return new DispatchCandidateResponse(worker.getId(), worker.getRealName(), department, workTypes, dutyAreas,
+                skills, activeOrders, maxActiveOrders, scale(skillScore), scale(departmentScore),
+                scale(dutyAreaScore), scale(workloadScore), scale(qualityScore), scale(penaltyScore),
+                scale(total), reason, false);
+    }
+
+    /**
+     * 责任区匹配：命中任一期责任区即得满分（不同分类可对应多个责任区，
+     * 例如公共设施类问题既可能落在公共区域，也可能落在宿舍区/教学区）。
+     */
+    private BigDecimal dutyAreaScore(List<String> workerDutyAreas, List<String> expectedDutyAreas) {
+        if (workerDutyAreas.isEmpty() || expectedDutyAreas.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        return expectedDutyAreas.stream().anyMatch(workerDutyAreas::contains)
+                ? MAX_DUTY_AREA_SCORE
+                : BigDecimal.ZERO;
     }
 
     private List<String> requiredSkills(String categoryName, String description) {
