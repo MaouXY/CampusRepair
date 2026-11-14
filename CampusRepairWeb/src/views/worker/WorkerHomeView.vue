@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
+  Box,
   CircleCheck,
   Stopwatch,
   Tickets,
@@ -31,6 +32,7 @@ const totalActive = computed(
   () =>
     toNumber(overview.value?.assigned) +
     toNumber(overview.value?.processing) +
+    toNumber(overview.value?.waitingMaterial) +
     toNumber(overview.value?.waitingConfirm),
 )
 
@@ -48,6 +50,13 @@ const summaryCards = computed(() => [
     hint: '正在现场处置',
     icon: Stopwatch,
     route: '/worker/tickets?status=PROCESSING',
+  },
+  {
+    label: '缺料待料',
+    value: toNumber(overview.value?.waitingMaterial),
+    hint: 'SLA 暂停计时',
+    icon: Box,
+    route: '/worker/tickets?status=WAITING_MATERIAL',
   },
   {
     label: '待确认',

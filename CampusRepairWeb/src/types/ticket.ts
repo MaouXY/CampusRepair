@@ -2,6 +2,7 @@ export type TicketStatus =
   | 'PENDING_REVIEW'
   | 'ASSIGNED'
   | 'PROCESSING'
+  | 'WAITING_MATERIAL'
   | 'WAITING_CONFIRM'
   | 'COMPLETED'
   | 'REJECTED'
@@ -49,6 +50,11 @@ export interface TicketResultRequest {
   remark: string
 }
 
+export interface TicketMaterialRequest {
+  reason: string
+  expectedAt: string | null
+}
+
 export interface TicketEvaluationRequest {
   score: number
   content: string
@@ -74,6 +80,10 @@ export interface TicketSummary {
   slaDeadlineAt: string | null
   slaOverdue: boolean
   urgedAt: string | null
+  /** 是否处于缺料待料（SLA 暂停计时）。 */
+  materialPending: boolean
+  /** 学生确认已知晓缺料说明的时间，未确认为 null。 */
+  materialAckAt: string | null
   createdAt: string
   updatedAt: string
 }
@@ -109,6 +119,14 @@ export interface TicketDetail extends TicketSummary {
   processedAt: string | null
   urgedBy: string | null
   urgeRemark: string | null
+  /** 缺料原因说明（维修员上报）。 */
+  materialReason: string | null
+  /** 预计材料到货时间（可选）。 */
+  materialExpectedAt: string | null
+  /** 本次进入待料的时间，恢复处理后为 null。 */
+  materialPendingAt: string | null
+  /** 累计待料时长（秒），SLA 已按该时长顺延。 */
+  materialPendingSeconds: number
   reportImageUrls: string | null
   resultImageUrls: string | null
   flows: TicketFlow[]
@@ -134,12 +152,15 @@ export interface AdminTodoOverview {
   overdue: number
   urged: number
   waitingConfirm: number
+  waitingMaterial: number
+  materialUnacked: number
   latestTickets: TicketSummary[]
 }
 
 export interface WorkerTodayOverview {
   assigned: number
   processing: number
+  waitingMaterial: number
   waitingConfirm: number
   overdue: number
   dueTodayTickets: TicketSummary[]

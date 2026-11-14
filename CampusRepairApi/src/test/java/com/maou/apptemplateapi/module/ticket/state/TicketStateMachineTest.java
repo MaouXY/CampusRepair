@@ -49,4 +49,25 @@ class TicketStateMachineTest {
         assertThat(TicketStateMachine.activeStatusNames())
                 .containsExactlyInAnyOrder("PENDING_REVIEW", "ASSIGNED", "PROCESSING", "WAITING_CONFIRM");
     }
+
+    @Test
+    void shouldTreatWaitingMaterialAsPausedRatherThanActive() {
+        assertThat(TicketStateMachine.canTransition(TicketStatus.PROCESSING, TicketStatus.WAITING_MATERIAL,
+                TicketAction.REPORT_MATERIAL)).isTrue();
+        assertThat(TicketStateMachine.canTransition(TicketStatus.WAITING_MATERIAL, TicketStatus.PROCESSING,
+                TicketAction.RESUME_MATERIAL)).isTrue();
+        assertThat(TicketStateMachine.canTransition(TicketStatus.ASSIGNED, TicketStatus.WAITING_MATERIAL,
+                TicketAction.REPORT_MATERIAL)).as("必须先接单才能上报缺料").isFalse();
+
+        assertThat(TicketStateMachine.isMaterialPending(TicketStatus.WAITING_MATERIAL)).isTrue();
+        assertThat(TicketStateMachine.isActive(TicketStatus.WAITING_MATERIAL))
+                .as("待料不计入活跃工单，否则会虚增派单负载")
+                .isFalse();
+        assertThat(TicketStateMachine.isActive(TicketStatus.PROCESSING)).isTrue();
+        assertThat(TicketStateMachine.isInProgress(TicketStatus.WAITING_MATERIAL)).isTrue();
+        assertThat(TicketStateMachine.isUrgeable(TicketStatus.WAITING_MATERIAL))
+                .as("维修员在等材料，督办无意义")
+                .isFalse();
+        assertThat(TicketStateMachine.materialPendingStatusNames()).containsExactly("WAITING_MATERIAL");
+    }
 }

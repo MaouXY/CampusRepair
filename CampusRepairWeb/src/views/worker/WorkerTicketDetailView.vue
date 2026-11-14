@@ -12,10 +12,16 @@ import {
 import {
   acceptTicketApi,
   getWorkerTicketApi,
+  reportMaterialApi,
+  resumeMaterialApi,
   returnWorkerTicketApi,
   submitTicketResultApi,
 } from '@/api/ticket'
-import type { TicketDetail, TicketResultRequest } from '@/types/ticket'
+import type {
+  TicketDetail,
+  TicketMaterialRequest,
+  TicketResultRequest,
+} from '@/types/ticket'
 import {
   formatDateTime,
   formatFlowAction,
@@ -36,6 +42,8 @@ const resultFiles = ref<string[]>([])
 const ticketId = computed(() => String(route.params.id))
 const canAccept = computed(() => detail.value?.status === 'ASSIGNED')
 const canSubmitResult = computed(() => detail.value?.status === 'PROCESSING')
+const canReportMaterial = computed(() => detail.value?.status === 'PROCESSING')
+const canResumeMaterial = computed(() => detail.value?.status === 'WAITING_MATERIAL')
 const canReturn = computed(() => detail.value?.status === 'ASSIGNED')
 const reportImageUrls = computed(() => (
   reportFiles.value.length > 0 ? reportFiles.value : parseImageUrls(detail.value?.reportImageUrls)
@@ -47,6 +55,11 @@ const resultImageUrls = computed(() => (
 const resultForm = reactive<TicketResultRequest>({
   result: '',
   remark: '',
+})
+
+const materialForm = reactive<TicketMaterialRequest>({
+  reason: '',
+  expectedAt: null,
 })
 
 onMounted(loadDetail)
@@ -108,6 +121,38 @@ async function handleReturn() {
   }
 }
 
+async function handleReportMaterial() {
+  if (!materialForm.reason.trim()) {
+    ElMessage.warning('请填写缺料原因')
+    return
+  }
+  submitting.value = true
+  try {
+    detail.value = await reportMaterialApi(ticketId.value, {
+      reason: materialForm.reason.trim(),
+      expectedAt: materialForm.expectedAt,
+    })
+    ElMessage.success('已上报缺料，工单转入待料，SLA 暂停计时')
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function handleResumeMaterial() {
+  await ElMessageBox.confirm(
+    '确认材料已到货并继续维修？SLA 将按待料时长自动顺延。',
+    '恢复处理',
+    { confirmButtonText: '材料已到货', cancelButtonText: '取消', type: 'warning' },
+  )
+  submitting.value = true
+  try {
+    detail.value = await resumeMaterialApi(ticketId.value)
+    ElMessage.success('已恢复处理，SLA 已按待料时长顺延')
+  } finally {
+    submitting.value = false
+  }
+}
+
 async function handleResultUpload(options: { file: File }) {
   uploading.value = true
   try {
@@ -138,6 +183,14 @@ async function handleResultUpload(options: { file: File }) {
           接单处理
         </el-button>
         <el-button
+          v-if="canResumeMaterial"
+          type="primary"
+          :loading="submitting"
+          @click="handleResumeMaterial"
+        >
+          材料到货，继续维修
+        </el-button>
+        <el-button
           v-if="canReturn"
           type="warning"
           :loading="submitting"
@@ -157,7 +210,7 @@ async function handleResultUpload(options: { file: File }) {
         <span>地点：{{ detail.locationName }}</span>
         <span>分类：{{ detail.categoryName }}</span>
         <span>联系电话：{{ detail.contactPhone }}</span>
-        <span>SLA：{{ detail.slaOverdue ? '已超时' : formatDateTime(detail.slaDeadlineAt) }}</span>
+        <span>SLA：{{ detail.materialPending ? '待料中·暂停计时' : (detail.slaOverdue ? '已超时' : formatDateTime(detail.slaDeadlineAt)) }}</span>
       </div>
       <el-descriptions border :column="1" class="detail-block">
         <el-descriptions-item label="故障描述">{{ detail.description }}</el-descriptions-item>
@@ -168,6 +221,51 @@ async function handleResultUpload(options: { file: File }) {
           {{ detail.processRemark }}
         </el-descriptions-item>
       </el-descriptions>
+
+      <el-alert
+        v-if="detail.materialReason"
+        class="material-alert"
+        :type="detail.materialPending ? 'warning' : 'info'"
+        :closable="false"
+        show-icon
+        :title="detail.materialPending ? '缺料待料中，SLA 暂停计时' : '曾因缺料待料'"
+      >
+        <p>缺料原因：{{ detail.materialReason }}</p>
+        <p v-if="detail.materialExpectedAt">
+          预计到货：{{ formatDateTime(detail.materialExpectedAt) }}
+        </p>
+        <p v-if="detail.materialPendingSeconds">
+          累计待料：{{ Math.round(detail.materialPendingSeconds / 60) }} 分钟，SLA 已顺延同长
+        </p>
+        <p>
+          学生是否已知晓：
+          {{ detail.materialAckAt ? `已确认（${formatDateTime(detail.materialAckAt)}）` : '尚未确认' }}
+        </p>
+      </el-alert>
+
+      <article v-if="canReportMaterial" class="inline-form">
+        <h3>缺料无法继续维修？</h3>
+        <p class="field-hint">
+          上报后工单转入「缺料待料」，SLA 暂停计时，学生端会看到原因并确认已知晓，避免重复报修。
+        </p>
+        <el-input
+          v-model="materialForm.reason"
+          type="textarea"
+          :rows="3"
+          maxlength="500"
+          show-word-limit
+          placeholder="请说明缺少的材料或配件，例如：配电箱空开烧毁，需等新型号到货"
+        />
+        <el-date-picker
+          v-model="materialForm.expectedAt"
+          type="datetime"
+          placeholder="预计材料到货时间（选填）"
+          value-format="YYYY-MM-DDTHH:mm:ss"
+        />
+        <el-button type="warning" :loading="submitting" @click="handleReportMaterial">
+          上报缺料并暂停计时
+        </el-button>
+      </article>
 
       <article v-if="canSubmitResult" class="inline-form">
         <h3>提交处理结果</h3>

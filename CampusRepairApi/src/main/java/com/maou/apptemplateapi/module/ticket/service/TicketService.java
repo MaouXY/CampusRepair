@@ -29,6 +29,7 @@ import com.maou.apptemplateapi.module.ticket.dto.TicketEvaluationRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketEvaluationResponse;
 import com.maou.apptemplateapi.module.ticket.dto.TicketFlowResponse;
 import com.maou.apptemplateapi.module.ticket.dto.AdminTodoOverviewResponse;
+import com.maou.apptemplateapi.module.ticket.dto.TicketMaterialRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketReworkRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketRejectRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketReturnRequest;
@@ -239,8 +240,14 @@ public class TicketService {
                 .lt(RepairTicket::getSlaDeadlineAt, now));
         Long urged = countTickets(activeTicketWrapper()
                 .isNotNull(RepairTicket::getUrgedAt));
+        Long waitingMaterial = countTickets(new LambdaQueryWrapper<RepairTicket>()
+                .in(RepairTicket::getStatus, TicketStateMachine.materialPendingStatusNames()));
+        Long materialUnacked = countTickets(new LambdaQueryWrapper<RepairTicket>()
+                .in(RepairTicket::getStatus, TicketStateMachine.materialPendingStatusNames())
+                .isNull(RepairTicket::getMaterialAckAt));
         PageResult<TicketSummaryResponse> latest = pageTickets(new LambdaQueryWrapper<>(), null, 1, 5, SORT_NEWEST);
-        return new AdminTodoOverviewResponse(pendingReview, returned, overdue, urged, waitingConfirm, latest.getItems());
+        return new AdminTodoOverviewResponse(pendingReview, returned, overdue, urged, waitingConfirm,
+                waitingMaterial, materialUnacked, latest.getItems());
     }
 
     public TicketDetailResponse detailForAdmin(Long ticketId) {
@@ -381,6 +388,9 @@ public class TicketService {
         Long waitingConfirm = countTickets(new LambdaQueryWrapper<RepairTicket>()
                 .eq(RepairTicket::getAssignedWorkerId, currentUser.getId())
                 .eq(RepairTicket::getStatus, TicketStatus.WAITING_CONFIRM.name()));
+        Long waitingMaterial = countTickets(new LambdaQueryWrapper<RepairTicket>()
+                .eq(RepairTicket::getAssignedWorkerId, currentUser.getId())
+                .in(RepairTicket::getStatus, TicketStateMachine.materialPendingStatusNames()));
         Long overdue = countTickets(new LambdaQueryWrapper<RepairTicket>()
                 .in(RepairTicket::getStatus, slaTrackedStatusNames())
                 .eq(RepairTicket::getAssignedWorkerId, currentUser.getId())
@@ -390,7 +400,8 @@ public class TicketService {
                 .eq(RepairTicket::getAssignedWorkerId, currentUser.getId())
                 .isNotNull(RepairTicket::getSlaDeadlineAt)
                 .le(RepairTicket::getSlaDeadlineAt, endOfToday), null, 1, 8);
-        return new WorkerTodayOverviewResponse(assigned, processing, waitingConfirm, overdue, dueToday.getItems());
+        return new WorkerTodayOverviewResponse(assigned, processing, waitingMaterial, waitingConfirm, overdue,
+                dueToday.getItems());
     }
 
     public TicketDetailResponse detailForWorker(Long ticketId) {
@@ -435,6 +446,96 @@ public class TicketService {
         ticket.setProcessedAt(LocalDateTime.now());
         transition(ticket, TicketStatus.WAITING_CONFIRM, currentUser, TicketAction.SUBMIT_RESULT, request.result());
         return toDetail(getTicket(ticketId));
+    }
+
+    /**
+     * 维修员上报缺料：工单从「处理中」转入「缺料待料」。
+     *
+     * <p>待料期间 SLA 暂停计时（{@link #slaTrackedStatusNames()} 不含该状态，故不会变超时），
+     * 学生端能看到原因并确认「我已了解」，但确认不阻塞维修员恢复处理。
+     */
+    @Transactional
+    public TicketDetailResponse reportMaterial(Long ticketId, TicketMaterialRequest request) {
+        CurrentUser currentUser = requireRole(UserRole.WORKER, "worker-ticket-material", ticketId);
+        RepairTicket ticket = getTicket(ticketId);
+        ensureAssignedToWorker(ticket, currentUser.getId(), "worker-ticket-material");
+        requireStatus(ticket, TicketStatus.PROCESSING, "worker-ticket-material");
+        LocalDateTime now = LocalDateTime.now();
+        ticket.setMaterialReason(request.reason().trim());
+        ticket.setMaterialExpectedAt(request.expectedAt());
+        ticket.setMaterialPendingAt(now);
+        // 新一轮待料：清空上一轮的确认记录，学生需要重新确认本次原因
+        ticket.setMaterialAckAt(null);
+        ticket.setMaterialAckBy(null);
+        transition(ticket, TicketStatus.WAITING_MATERIAL, currentUser, TicketAction.REPORT_MATERIAL, request.reason());
+        return toDetail(getTicket(ticketId));
+    }
+
+    /**
+     * 材料到货，维修员恢复处理：把待料时长累加进 {@code materialPendingSeconds}，
+     * 并按同一时长顺延 {@code slaDeadlineAt}，等价于「待料期间 SLA 暂停计时」。
+     */
+    @Transactional
+    public TicketDetailResponse resumeMaterial(Long ticketId) {
+        CurrentUser currentUser = requireRole(UserRole.WORKER, "worker-ticket-material-resume", ticketId);
+        RepairTicket ticket = getTicket(ticketId);
+        ensureAssignedToWorker(ticket, currentUser.getId(), "worker-ticket-material-resume");
+        requireStatus(ticket, TicketStatus.WAITING_MATERIAL, "worker-ticket-material-resume");
+        LocalDateTime now = LocalDateTime.now();
+        long pendingSeconds = pendingSecondsSince(ticket.getMaterialPendingAt(), now);
+        long accumulated = (ticket.getMaterialPendingSeconds() == null ? 0L : ticket.getMaterialPendingSeconds()) + pendingSeconds;
+        ticket.setMaterialPendingSeconds(accumulated);
+        if (ticket.getSlaDeadlineAt() != null) {
+            ticket.setSlaDeadlineAt(ticket.getSlaDeadlineAt().plusSeconds(pendingSeconds));
+        }
+        ticket.setMaterialPendingAt(null);
+        String remark = "材料到货恢复处理，本次待料 %d 分钟，SLA 顺延同长".formatted(pendingSeconds / 60);
+        log.info("ticket material resumed, scenario=worker-ticket-material-resume, ticketId={}, pendingSeconds={}, accumulatedSeconds={}, slaDeadlineAt={}",
+                ticketId, pendingSeconds, accumulated, ticket.getSlaDeadlineAt());
+        transition(ticket, TicketStatus.PROCESSING, currentUser, TicketAction.RESUME_MATERIAL, remark);
+        return toDetail(getTicket(ticketId));
+    }
+
+    /**
+     * 学生确认已知晓缺料说明。
+     *
+     * <p>只做标记与留痕，不改工单状态、不推进流程——维修员材料到货后随时可以自行恢复。
+     * 待料中与已恢复处理两种情况下都允许补确认。
+     */
+    @Transactional
+    public TicketDetailResponse acknowledgeMaterial(Long ticketId) {
+        CurrentUser currentUser = requireRole(UserRole.STUDENT, "student-ticket-material-ack", ticketId);
+        RepairTicket ticket = getTicket(ticketId);
+        if (!Objects.equals(ticket.getStudentId(), currentUser.getId())) {
+            log.warn("ticket material ack denied, scenario=student-ticket-material-ack, ticketId={}, studentId={}, ownerStudentId={}",
+                    ticketId, currentUser.getId(), ticket.getStudentId());
+            throw new BusinessException(ErrorCode.TICKET_ACCESS_DENIED);
+        }
+        if (!StringUtils.hasText(ticket.getMaterialReason())) {
+            log.warn("ticket material ack invalid, scenario=student-ticket-material-ack, ticketId={}, reason=no-material-record", ticketId);
+            throw new BusinessException(ErrorCode.TICKET_STATUS_INVALID);
+        }
+        if (ticket.getMaterialAckAt() != null) {
+            return toDetail(ticket);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        ticket.setMaterialAckAt(now);
+        ticket.setMaterialAckBy(currentUser.getId());
+        updateTicketOrFail(ticket, "student-ticket-material-ack");
+        addFlow(ticket.getId(), ticket.getStatus(), parseStatus(ticket.getStatus(), "student-ticket-material-ack"),
+                currentUser, TicketAction.ACK_MATERIAL, "学生已知晓缺料说明");
+        operationAuditService.record(currentUser, "REPAIR_TICKET", ticket.getId(), TicketAction.ACK_MATERIAL.name(),
+                ticketSnapshot(ticket, ticket.getStatus()), ticketSnapshot(ticket, ticket.getStatus()), "学生已知晓缺料说明");
+        return toDetail(getTicket(ticketId));
+    }
+
+    /** 本次待料已持续的秒数；待料起点缺失时返回 0，避免历史数据算出负值。 */
+    private long pendingSecondsSince(LocalDateTime pendingAt, LocalDateTime now) {
+        if (pendingAt == null) {
+            return 0L;
+        }
+        long seconds = java.time.Duration.between(pendingAt, now).getSeconds();
+        return Math.max(seconds, 0L);
     }
 
     private PageResult<TicketSummaryResponse> pageTickets(LambdaQueryWrapper<RepairTicket> wrapper, String status, long page, long size) {
@@ -500,6 +601,8 @@ public class TicketService {
                         ticket.getSlaDeadlineAt(),
                         isSlaOverdue(ticket),
                         ticket.getUrgedAt(),
+                        TicketStateMachine.isMaterialPending(parseStatus(ticket.getStatus(), "ticket-summary-material-pending")),
+                        ticket.getMaterialAckAt(),
                         ticket.getCreatedAt(),
                         ticket.getUpdatedAt()
                 ))
@@ -565,6 +668,12 @@ public class TicketService {
                 ticket.getUrgedAt(),
                 ticket.getUrgedBy(),
                 ticket.getUrgeRemark(),
+                ticket.getMaterialReason(),
+                ticket.getMaterialExpectedAt(),
+                ticket.getMaterialPendingAt(),
+                ticket.getMaterialPendingSeconds(),
+                ticket.getMaterialAckAt(),
+                TicketStateMachine.isMaterialPending(parseStatus(ticket.getStatus(), "ticket-detail-material-pending")),
                 ticket.getReportImageUrls(),
                 ticket.getResultImageUrls(),
                 ticket.getCreatedAt(),

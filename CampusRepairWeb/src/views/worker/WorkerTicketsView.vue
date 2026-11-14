@@ -143,7 +143,8 @@ function applyOverdueFilter() {
       </el-table-column>
       <el-table-column label="SLA" width="170">
         <template #default="{ row }">
-          <el-tag :type="row.slaOverdue ? 'danger' : 'info'">
+          <el-tag v-if="row.materialPending" type="warning">待料中·暂停计时</el-tag>
+          <el-tag v-else :type="row.slaOverdue ? 'danger' : 'info'">
             {{ row.slaOverdue ? '已超时' : '截止' }} {{ formatDateTime(row.slaDeadlineAt) }}
           </el-tag>
         </template>

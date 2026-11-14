@@ -3,6 +3,7 @@ package com.maou.apptemplateapi.module.ticket.controller;
 import com.maou.apptemplateapi.common.result.ApiResponse;
 import com.maou.apptemplateapi.common.result.PageResult;
 import com.maou.apptemplateapi.module.ticket.dto.TicketDetailResponse;
+import com.maou.apptemplateapi.module.ticket.dto.TicketMaterialRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketReturnRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketResultRequest;
 import com.maou.apptemplateapi.module.ticket.dto.TicketSummaryResponse;
@@ -62,5 +63,19 @@ public class WorkerTicketController {
             @PathVariable Long ticketId,
             @Valid @RequestBody TicketReturnRequest request) {
         return ApiResponse.success(ticketService.returnTicket(ticketId, request));
+    }
+
+    /** 上报缺料：工单转入「缺料待料」，SLA 暂停计时。 */
+    @PostMapping("/{ticketId}/material")
+    public ApiResponse<TicketDetailResponse> reportMaterial(
+            @PathVariable Long ticketId,
+            @Valid @RequestBody TicketMaterialRequest request) {
+        return ApiResponse.success(ticketService.reportMaterial(ticketId, request));
+    }
+
+    /** 材料到货，恢复处理，SLA 按待料时长顺延。 */
+    @PostMapping("/{ticketId}/material/resume")
+    public ApiResponse<TicketDetailResponse> resumeMaterial(@PathVariable Long ticketId) {
+        return ApiResponse.success(ticketService.resumeMaterial(ticketId));
     }
 }

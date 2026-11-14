@@ -64,4 +64,10 @@ public class StudentTicketController {
             @Valid @RequestBody TicketCreateRequest request) {
         return ApiResponse.success(ticketService.resubmitRejectedTicket(ticketId, request));
     }
+
+    /** 确认已知晓缺料说明：只留痕，不推进流程，维修员材料到货可随时恢复。 */
+    @PostMapping("/{ticketId}/material/ack")
+    public ApiResponse<TicketDetailResponse> acknowledgeMaterial(@PathVariable Long ticketId) {
+        return ApiResponse.success(ticketService.acknowledgeMaterial(ticketId));
+    }
 }

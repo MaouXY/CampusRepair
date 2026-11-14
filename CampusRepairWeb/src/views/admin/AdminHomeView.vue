@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   Bell,
+  Box,
   CircleCheck,
   RefreshLeft,
   Tickets,
@@ -82,6 +83,8 @@ function normalizeTodo(data: AdminTodoOverview): AdminTodoOverview {
     overdue: toNumber(data.overdue),
     urged: toNumber(data.urged),
     waitingConfirm: toNumber(data.waitingConfirm),
+    waitingMaterial: toNumber(data.waitingMaterial),
+    materialUnacked: toNumber(data.materialUnacked),
     latestTickets: (data.latestTickets ?? []) as TicketSummary[],
   }
 }
@@ -110,6 +113,16 @@ const todoCards = computed(() => [
     icon: Warning,
     tone: 'danger',
     route: '/admin/tickets?overdue=true',
+  },
+  {
+    label: '缺料待料',
+    value: toNumber(todo.value?.waitingMaterial),
+    hint: (todo.value?.materialUnacked ?? 0) > 0
+      ? `${toNumber(todo.value?.materialUnacked)} 单学生未确认`
+      : 'SLA 已暂停计时',
+    icon: Box,
+    tone: 'warning',
+    route: '/admin/tickets?status=WAITING_MATERIAL',
   },
   {
     label: '已督办',

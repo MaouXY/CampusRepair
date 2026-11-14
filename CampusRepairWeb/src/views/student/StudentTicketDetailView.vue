@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { listCategoriesApi, listLocationTreeApi } from '@/api/base'
 import { listTicketFilesApi, uploadFileApi } from '@/api/file'
 import {
+  acknowledgeMaterialApi,
   evaluateTicketApi,
   getStudentTicketApi,
   requestReworkTicketApi,
@@ -43,6 +44,9 @@ const resubmitImagesTouched = ref(false)
 const ticketId = computed(() => String(route.params.id))
 const canEvaluate = computed(() => detail.value?.status === 'WAITING_CONFIRM')
 const canResubmit = computed(() => detail.value?.status === 'REJECTED')
+const canAckMaterial = computed(() => (
+  !!detail.value?.materialReason && !detail.value?.materialAckAt
+))
 const reportImageUrls = computed(() => (
   reportFiles.value.length > 0 ? reportFiles.value : parseImageUrls(detail.value?.reportImageUrls)
 ))
@@ -111,6 +115,16 @@ async function handleRework() {
     })
     reworkForm.reason = ''
     ElMessage.success('已申请继续处理，维修员会在原工单上继续处理')
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function handleAcknowledgeMaterial() {
+  submitting.value = true
+  try {
+    detail.value = await acknowledgeMaterialApi(ticketId.value)
+    ElMessage.success('已确认知晓，维修员材料到货后会继续处理')
   } finally {
     submitting.value = false
   }
@@ -202,6 +216,35 @@ function markResubmitImagesTouched() {
           {{ detail.processRemark }}
         </el-descriptions-item>
       </el-descriptions>
+
+      <el-alert
+        v-if="detail.materialReason"
+        class="material-alert"
+        :type="detail.materialPending ? 'warning' : 'info'"
+        :closable="false"
+        show-icon
+        :title="detail.materialPending ? '维修员正在等待材料，SLA 已暂停计时' : '该工单曾因缺料待料'"
+      >
+        <p>缺料原因：{{ detail.materialReason }}</p>
+        <p v-if="detail.materialExpectedAt">
+          预计到货：{{ formatDateTime(detail.materialExpectedAt) }}
+        </p>
+        <p v-if="detail.materialPendingSeconds">
+          累计待料：{{ Math.round(detail.materialPendingSeconds / 60) }} 分钟，SLA 已顺延同长
+        </p>
+        <p v-if="detail.materialAckAt">
+          你已于 {{ formatDateTime(detail.materialAckAt) }} 确认知晓
+        </p>
+        <el-button
+          v-if="canAckMaterial"
+          type="primary"
+          size="small"
+          :loading="submitting"
+          @click="handleAcknowledgeMaterial"
+        >
+          我已了解，请材料到货后继续维修
+        </el-button>
+      </el-alert>
 
       <article v-if="canResubmit" class="inline-form">
         <h3>修改后重新提交</h3>

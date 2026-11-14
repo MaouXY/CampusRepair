@@ -4,6 +4,7 @@ export const ticketStatusLabels: Record<TicketStatus, string> = {
   PENDING_REVIEW: '待审核',
   ASSIGNED: '待接单',
   PROCESSING: '处理中',
+  WAITING_MATERIAL: '缺料待料',
   WAITING_CONFIRM: '待确认评价',
   COMPLETED: '已完成',
   REJECTED: '已驳回',
@@ -26,6 +27,9 @@ export const ticketFlowActionLabels: Record<string, string> = {
   RESUBMIT: '修改后重提',
   REQUEST_REWORK: '申请继续处理',
   WORKER_RETURN: '维修员退回',
+  REPORT_MATERIAL: '上报缺料待料',
+  RESUME_MATERIAL: '材料到货恢复处理',
+  ACK_MATERIAL: '学生已知晓缺料',
   URGE: '管理员督办',
 }
 
@@ -46,6 +50,7 @@ export const ticketStatusOptions: Array<{ label: string; value: TicketStatus | '
   { label: ticketStatusLabels.PENDING_REVIEW, value: 'PENDING_REVIEW' },
   { label: ticketStatusLabels.ASSIGNED, value: 'ASSIGNED' },
   { label: ticketStatusLabels.PROCESSING, value: 'PROCESSING' },
+  { label: ticketStatusLabels.WAITING_MATERIAL, value: 'WAITING_MATERIAL' },
   { label: ticketStatusLabels.WAITING_CONFIRM, value: 'WAITING_CONFIRM' },
   { label: ticketStatusLabels.COMPLETED, value: 'COMPLETED' },
   { label: ticketStatusLabels.REJECTED, value: 'REJECTED' },
@@ -56,6 +61,7 @@ export const workerTicketStatusOptions: Array<{ label: string; value: TicketStat
   { label: '全部状态', value: '' },
   { label: ticketStatusLabels.ASSIGNED, value: 'ASSIGNED' },
   { label: ticketStatusLabels.PROCESSING, value: 'PROCESSING' },
+  { label: ticketStatusLabels.WAITING_MATERIAL, value: 'WAITING_MATERIAL' },
   { label: ticketStatusLabels.WAITING_CONFIRM, value: 'WAITING_CONFIRM' },
   { label: ticketStatusLabels.COMPLETED, value: 'COMPLETED' },
 ]

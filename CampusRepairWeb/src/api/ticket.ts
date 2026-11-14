@@ -5,6 +5,7 @@ import type {
   TicketCreateRequest,
   TicketDetail,
   TicketEvaluationRequest,
+  TicketMaterialRequest,
   TicketRejectRequest,
   TicketReturnRequest,
   TicketReworkRequest,
@@ -147,5 +148,30 @@ export function returnWorkerTicketApi(
   return request.post<never, TicketDetail>(
     `/worker/tickets/${ticketId}/return`,
     payload,
+  )
+}
+
+/** 上报缺料：工单转入待料，SLA 暂停计时。 */
+export function reportMaterialApi(
+  ticketId: string,
+  payload: TicketMaterialRequest,
+) {
+  return request.post<never, TicketDetail>(
+    `/worker/tickets/${ticketId}/material`,
+    payload,
+  )
+}
+
+/** 材料到货恢复处理，SLA 按待料时长顺延。 */
+export function resumeMaterialApi(ticketId: string) {
+  return request.post<never, TicketDetail>(
+    `/worker/tickets/${ticketId}/material/resume`,
+  )
+}
+
+/** 学生确认已知晓缺料说明（不推进流程）。 */
+export function acknowledgeMaterialApi(ticketId: string) {
+  return request.post<never, TicketDetail>(
+    `/student/tickets/${ticketId}/material/ack`,
   )
 }
