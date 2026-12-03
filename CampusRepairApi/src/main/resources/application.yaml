@@ -47,7 +47,7 @@ app:
       enabled: ${APP_AI_ENABLED:true}
       fail-fast: ${APP_AI_FAIL_FAST:false}
       base-url: ${APP_AI_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
-      api-key: ${APP_AI_API_KEY:90be7f6f-9930-449b-8577-edcaf91911a5}
+      api-key: ${APP_AI_API_KEY:}
       model-name: ${APP_AI_MODEL:doubao-seed-2-0-lite-260428}
       timeout-seconds: ${APP_AI_TIMEOUT_SECONDS:120}
       temperature: ${APP_AI_TEMPERATURE:0.7}
@@ -116,7 +116,7 @@ app:
         provider: ${APP_RAG_EMBEDDING_PROVIDER:ARK_OPENAI}
         # Volcengine Ark embeddings endpoint.
         base-url: ${APP_RAG_EMBEDDING_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
-        api-key: ${APP_RAG_EMBEDDING_API_KEY:90be7f6f-9930-449b-8577-edcaf91911a5}
+        api-key: ${APP_RAG_EMBEDDING_API_KEY:}
         # Fill in the Ark embedding Model ID or Endpoint ID, for example your doubao embedding endpoint id.
         model: ${APP_RAG_EMBEDDING_MODEL:doubao-embedding-text-240715}
         timeout-seconds: ${APP_RAG_EMBEDDING_TIMEOUT_SECONDS:180}
